@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Replay Brand Passport</title>
+<meta name="description" content="The Replay brand passport: why the brand exists and how its identity tells stories that linger.">
+<link rel="stylesheet" href="css/style.css?v=51">
+</head>
+<body>
+
+<!-- shape of an old tube screen: slightly bulged edges -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <clipPath id="crt" clipPathUnits="objectBoundingBox">
+    <path d="M0.045,0.018 Q0.5,-0.012 0.955,0.018 Q0.988,0.022 0.988,0.07 Q1.006,0.5 0.988,0.93 Q0.988,0.978 0.955,0.982 Q0.5,1.012 0.045,0.982 Q0.012,0.978 0.012,0.93 Q-0.006,0.5 0.012,0.07 Q0.012,0.022 0.045,0.018 Z"/>
+  </clipPath>
+</svg>
+
+<!-- ============ OPENING: the TV ============ -->
+<section id="intro" class="intro" aria-label="Opening">
+  <div class="tv" id="tv">
+    <div class="screen-glow" id="glow"></div>
+    <div class="screen" id="screen">
+      <div class="screen-bg"></div>
+      <svg id="logoSvg" class="logo-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" aria-label="replay">
+        <g id="crtLayer"></g>
+      </svg>
+      <div class="scanlines"></div>
+      <canvas id="snow" class="snow" width="240" height="150"></canvas>
+      <div class="osd" id="osd">CH 03</div>
+      <button id="soundBtn" class="sound" type="button" aria-pressed="false"><span class="dot"></span>sound off</button>
+      <div class="vignette"></div>
+      <div class="glass"></div>
+      <div class="off" id="off"></div>
+      <button id="playBtn" class="play-hit" type="button" aria-label="Press play to start" disabled></button>
+    </div>
+    <!-- the tube's curved edge, drawn as a frame on top (cheap to scale) instead of clipping the screen -->
+    <svg class="bezel-mask" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd" fill="#030504" d="M-1,-1 H2 V2 H-1 Z M0.045,0.018 Q0.5,-0.012 0.955,0.018 Q0.988,0.022 0.988,0.07 Q1.006,0.5 0.988,0.93 Q0.988,0.978 0.955,0.982 Q0.5,1.012 0.045,0.982 Q0.012,0.978 0.012,0.93 Q-0.006,0.5 0.012,0.07 Q0.012,0.022 0.045,0.018 Z"/></svg>
+  </div>
+</section>
+
+<!-- ============ THE SITE ============ -->
+<main id="site" class="site" aria-label="Replay brand passport">
+
+  <!-- ============ CH 01 · THE PROBLEM ============ -->
+  <section class="scene s1" id="scene-1" aria-label="Chapter 1: the problem">
+    <div class="s1-pin">
+      <div class="s1-copy">
+        <div class="s1-inner">
+          <div class="s1-count">
+            <p class="s1-lead">you scrolled past</p>
+            <p class="s1-num" aria-label="number of stories"><span class="dgm"><span class="dg">0</span></span><span class="dgm"><span class="dg">0</span></span><span class="dgm"><span class="dg">0</span></span></p>
+            <p class="s1-lead">stories today.</p>
+          </div>
+        </div>
+        <h2 class="s1-q" id="s1Q">which one<br>do you<br>remember?</h2>
+      </div>
+      <div class="s1-stage">
+        <div class="s1-shadow" id="s1Shadow"></div>
+        <div class="s1-tilt" id="s1Tilt"><div class="phone3d" id="s1Phone">
+          <div class="p-slabs"></div>
+          <div class="p-front">
+            <span class="p-shade" id="s1Shade"></span>
+            <div class="p-scr" id="s1Scr">
+              <div class="p-strip" id="s1Strip"></div>
+              <div class="p-off" id="s1Off"></div>
+              <span class="p-island"></span>
+            </div>
+          </div>
+        </div></div>
+        <div class="s1-curtain" id="s1Curtain"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CH 02 · stories that linger ============ -->
+  <section class="scene s2" id="scene-2" aria-label="Chapter 2: stories that linger">
+    <div class="s2-pin">
+      <!-- every layer shares one 3:2 box, so the cut-outs and the text masks line up with the photo -->
+      <div class="s2-art" aria-hidden="true">
+        <img decoding="async" class="s2-l s2-photo" src="assets/img/s2/s2-photo.jpg" alt="">
+        <img decoding="async" class="s2-l s2-table" src="assets/img/s2/s2-table.jpg" alt="">
+        <img decoding="async" class="s2-l s2-cut" src="assets/img/s2/s2-cut.webp" alt="">
+        <img decoding="async" class="s2-l s2-warm" src="assets/img/s2/s2-warm.webp" alt="">
+        <div class="s2-l s2-words s2-out"><p class="s2-w1">stories</p><p class="s2-w2">that linger</p></div>
+        <div class="s2-l s2-words s2-in"><p class="s2-w1">stories</p><p class="s2-w2">that linger</p></div>
+      </div>
+      <h2 class="sr-only">Stories that linger</h2>
+      <p class="label s2-label">the concept</p>
+    </div>
+  </section>
+
+  <!-- ============ CH 03 · what we stand for ============ -->
+  <section class="scene s3" id="scene-3" aria-label="Chapter 3: values">
+    <div class="s3-pin">
+      <p class="label s3-label">the values</p>
+      <div class="v-track">
+        <article class="v-panel v1" style="--ar: .6667">
+          <div class="v-text">
+            <h3 class="v-name">authenticity</h3>
+            <p class="v-lead">Stories that feel true.</p>
+            <p class="v-body">There&#39;s nothing more authentic than connecting with a real story.</p>
+          </div>
+          <figure class="v-photo"><img loading="lazy" decoding="async" src="assets/img/values/v1.jpg" alt="A couple laughing together on a couch at night"></figure>
+        </article>
+        <article class="v-panel v2" style="--ar: 1.5">
+          <div class="v-text">
+            <h3 class="v-name">diversity</h3>
+            <p class="v-lead">Everyone should feel represented on screen.</p>
+            <p class="v-body">Everyone&#39;s welcome to come watch a film here. There&#39;s a story for everybody.</p>
+          </div>
+          <figure class="v-photo"><img loading="lazy" decoding="async" src="assets/img/values/v2.jpg" alt="A diverse group of friends laughing on a sofa with popcorn"></figure>
+        </article>
+        <article class="v-panel v3" style="--ar: 1.5">
+          <div class="v-text">
+            <h3 class="v-name">activism</h3>
+            <p class="v-lead">Stories that make you act.</p>
+            <p class="v-body">A good film doesn&#39;t end with the credits. You keep thinking about it, and sometimes it makes you want to change something.</p>
+          </div>
+          <figure class="v-photo"><img loading="lazy" decoding="async" src="assets/img/values/v3.jpg" alt="Friends sitting on the floor, talking and pointing after a movie"></figure>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CH 04 · why we exist: played like a film ============ -->
+  <section class="scene s4" id="scene-4" aria-label="Chapter 4: the core">
+    <div class="s4-pin">
+      <p class="label s4-label">the core</p>
+      <div class="s4-stage">
+        <div class="s4-say" data-k="mission">
+          <p class="label s4-kind">mission</p>
+          <h3 class="s4-line">We help people <em>stop scrolling</em> and watch <em>stories that matter.</em></h3>
+        </div>
+        <div class="s4-say" data-k="vision">
+          <p class="label s4-kind">vision</p>
+          <h3 class="s4-line">A world where people still value <em>real stories.</em> Stories that teach you something, stay with you and <em>connect you to other stories.</em></h3>
+        </div>
+        <div class="s4-say" data-k="essence">
+          <p class="label s4-kind">essence</p>
+          <h3 class="s4-line">Stories that<br><em>stay with you.</em></h3>
+        </div>
+      </div>
+      <!-- the chapter is played like a film: a player bar with chapter marks fills as you scroll -->
+      <div class="s4-player" aria-hidden="true">
+        <svg class="s4-play" viewBox="0 0 20 22"><path d="M3 2.5 Q2 2 2 3.2 V18.8 Q2 20 3 19.5 L18 11.8 Q19 11 18 10.2 Z"/></svg>
+        <span class="s4-time" id="s4Time">00:00:00</span>
+        <div class="s4-track">
+          <div class="s4-fill" id="s4Fill"></div>
+          <span class="s4-mark" style="left:0%"><i></i>mission</span>
+          <span class="s4-mark" style="left:33.4%"><i></i>vision</span>
+          <span class="s4-mark" style="left:66.7%"><i></i>essence</span>
+        </div>
+        <span class="s4-time s4-total">01:42:10</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CH 05 · the logo ============ -->
+  <section class="scene s5" id="scene-5" aria-label="Chapter 5: the logo">
+    <div class="s5-pin">
+      <p class="label s5-label">the logo</p>
+      <!-- logo, pointer lines and notes share one 16:10 box so they stay aligned at any screen size -->
+      <div class="s5-art">
+        <svg id="s5Svg" class="s5-svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" aria-label="replay logo">
+          <defs></defs>
+          <g class="s5-lines" fill="none" stroke="#477E5F" stroke-width="1.6">
+            <line id="s5L-play"/><line id="s5L-edge"/>
+          </g>
+          <g fill="#477E5F"><circle class="s5-dot" id="s5D-play" r="7"/><circle class="s5-dot" id="s5D-edge" r="7"/></g>
+        </svg>
+        <div class="s5-note" data-k="edge" data-x="1120" data-y="270">
+          <p class="label">the ink bleed</p>
+          <p>The ink bleed effect gives the logo a human, handcrafted feel, like a good movie that spreads into you.</p>
+        </div>
+        <div class="s5-note" data-k="play" data-x="170" data-y="690">
+          <p class="label">the play symbol</p>
+          <p>The play button clearly identifies the brand as a streaming service and represents the intentional choice to start a movie.</p>
+        </div>
+      </div>
+      <p class="label s5-hint">move your mouse over the letters</p>
+    </div>
+  </section>
+
+  <!-- ============ CH 06 · the colours of movie night ============ -->
+  <section class="scene s6" id="scene-6" aria-label="Chapter 6: the colours">
+    <div class="s6-pin">
+      <div class="c-flood" style="background:#E4EEE8" data-o="31.6"></div>
+      <div class="c-flood" style="background:#172A21" data-o="70.7"></div>
+      <div class="c-flood" style="background:#477E5F" data-o="86.8"></div>
+      <div class="c-flood" style="background:#85CEF6" data-o="93.7"></div>
+      <p class="label s6-label">the colours</p>
+      <h3 class="s6-head">the colours<br>of movie night</h3>
+      <div class="c-info on-light">
+        <h3 class="c-name">mint paper</h3>
+        <button class="c-code" type="button" data-hex="#E4EEE8" title="Copy #E4EEE8">#E4EEE8 <span>· RGB 228 238 232</span><em>copied</em></button>
+        <p class="c-meaning">A pale mint instead of bright white, because it&#39;s much softer on the eyes.</p>
+      </div>
+      <div class="c-info on-dark">
+        <h3 class="c-name">night forest</h3>
+        <button class="c-code" type="button" data-hex="#172A21" title="Copy #172A21">#172A21 <span>· RGB 23 42 33</span><em>copied</em></button>
+        <p class="c-meaning">A very dark green instead of black, so even the darkest colour stays calm.</p>
+      </div>
+      <div class="c-info on-green">
+        <h3 class="c-name">couch green</h3>
+        <button class="c-code" type="button" data-hex="#477E5F" title="Copy #477E5F">#477E5F <span>· RGB 71 126 95</span><em>copied</em></button>
+        <p class="c-meaning">Green is considered one of the colours of concentration. It keeps the focus on the film.</p>
+      </div>
+      <div class="c-info on-light">
+        <h3 class="c-name">screen glow</h3>
+        <button class="c-code" type="button" data-hex="#85CEF6" title="Copy #85CEF6">#85CEF6 <span>· RGB 133 206 246</span><em>copied</em></button>
+        <p class="c-meaning">Blue is the other colour of concentration. It&#39;s also the glow of a screen in a dark room.</p>
+      </div>
+      <p class="s6-end">Colours that don&#39;t<br>hurt your eyes.</p>
+      <div class="c-bar" aria-hidden="true"><span class="c-seg" style="flex:60;background:#E4EEE8"><i>mint paper</i></span><span class="c-seg" style="flex:25;background:#172A21"><i>night forest</i></span><span class="c-seg" style="flex:10;background:#477E5F"><i>couch green</i></span><span class="c-seg" style="flex:5;background:#85CEF6"><i>screen glow</i></span></div>
+    </div>
+  </section>
+
+  <!-- ============ CH 07 · typography ============ -->
+  <section class="scene s7" id="scene-7" aria-label="Chapter 7: typography">
+    <p class="label s7-label">the type</p>
+      <div class="t-row t-deblur">
+        <div class="t-aa" aria-hidden="true">Aa</div>
+        <div class="t-info">
+          <p class="label t-rule">headlines</p>
+          <h3 class="t-name">Deblur</h3>
+          <p class="t-why">It feels handmade and friendly, and it makes the titles stand out.</p>
+        </div>
+        <div class="t-sample">
+          <p class="label t-hint">click and type</p>
+          <p class="t-try" contenteditable="true" spellcheck="false" aria-label="Try Deblur: type your own words">the film you never forgot</p>
+        </div>
+      </div>
+      <div class="t-row t-atk">
+        <div class="t-aa" aria-hidden="true">Aa</div>
+        <div class="t-info">
+          <p class="label t-rule">body text</p>
+          <h3 class="t-name">Atkinson Hyperlegible Next</h3>
+          <p class="t-why">It&#39;s one of the most legible fonts out there, so nothing pulls your focus away from the information.</p>
+        </div>
+        <div class="t-sample">
+          <p class="label t-hint">click and type</p>
+          <p class="t-try" contenteditable="true" spellcheck="false" aria-label="Try Atkinson Hyperlegible Next: type your own words">A film you talk about with friends stays with you.</p>
+        </div>
+      </div>
+      <!-- the type working together, as on the brand board -->
+      <div class="t-demo">
+        <p class="label">example</p>
+        <p class="t-demo-h">share stories beyond the feed</p>
+        <p class="t-demo-b">A film you talk about with friends is better than a hundred videos you forget right away.</p>
+      </div>
+  </section>
+
+  <!-- ============ CH 08 · the voice ============ -->
+  <section class="scene s8" id="scene-8" aria-label="Chapter 8: the voice">
+    <div class="s8-top">
+      <p class="label s8-label">the voice</p>
+      <h3 class="s8-head">talk like a friend<br>who loves films</h3>
+      <p class="s8-intro">Replay talks like a friend telling you about a good film: warm, short and honest.</p>
+      <div class="v8-traits">
+        <div class="v8-trait">
+          <p class="label">warm</p>
+          <p class="v8-line">We talk to people like friends. We invite, we don't push.</p>
+          <p class="v8-not">not: pushy or fake</p>
+        </div>
+        <div class="v8-trait">
+          <p class="label">honest</p>
+          <p class="v8-line">We say why a story is good. No clickbait, no fake rush.</p>
+          <p class="v8-not">not: boring or corporate</p>
+        </div>
+        <div class="v8-trait">
+          <p class="label">engaged</p>
+          <p class="v8-line">We care about what people watch and why it matters.</p>
+          <p class="v8-not">not: preachy or angry</p>
+        </div>
+      </div>
+    </div>
+    <div class="s8-pin">
+      <div class="v8-pair">
+        <div class="v8-no"><p class="label">we don't say</p><div class="v8-nowrap"><p>binge the whole season now!</p><i class="v8-strike"></i></div></div>
+        <div class="v8-yes"><p class="label">we say</p><p>we&#39;ll still be here tomorrow.</p></div>
+      </div>
+      <div class="v8-pair">
+        <div class="v8-no"><p class="label">we don't say</p><div class="v8-nowrap"><p>don't miss out, trending today</p><i class="v8-strike"></i></div></div>
+        <div class="v8-yes"><p class="label">we say</p><p>watch it when you feel like it.</p></div>
+      </div>
+      <div class="v8-pair">
+        <div class="v8-no"><p class="label">we don't say</p><div class="v8-nowrap"><p>autoplaying next episode in 3...</p><i class="v8-strike"></i></div></div>
+        <div class="v8-yes"><p class="label">we say</p><p>you decide when the next one starts.</p></div>
+      </div>
+      <div class="v8-pair">
+        <div class="v8-no"><p class="label">we don't say</p><div class="v8-nowrap"><p>endless entertainment, 24/7</p><i class="v8-strike"></i></div></div>
+        <div class="v8-yes"><p class="label">we say</p><p>it needs an end to stay.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CH 09 · applications: an infinite slider ============ -->
+  <section class="scene s9" id="scene-9" aria-label="Chapter 9: applications">
+    <h3 class="s9-head">applications</h3>
+    <div class="a9-slider">
+      <div class="a9-track">
+        <button class="a9-card" type="button" data-title="animated billboard" data-kind="" data-video="assets/apps/billboard.mp4" style="--ar: 9 / 16"><span class="a9-frame"><video src="assets/apps/billboard.mp4" poster="assets/apps/billboard.jpg" muted loop playsinline preload="none"></video></span><span class="label a9-name">animated billboard</span></button>
+        <button class="a9-card" type="button" data-title="poster" data-kind="" data-full="assets/apps/focus.jpg" style="--ar: 3 / 4"><span class="a9-frame"><img src="assets/apps/focus.jpg" alt="poster" loading="lazy"></span><span class="label a9-name">poster</span></button>
+        <button class="a9-card" type="button" data-title="animated logo V1" data-kind="" data-video="assets/apps/logo-ink-1.mp4" style="--ar: 16 / 9"><span class="a9-frame"><video src="assets/apps/logo-ink-1.mp4" poster="assets/apps/logo-ink-1.jpg" muted loop playsinline preload="none"></video></span><span class="label a9-name">animated logo V1</span></button>
+        <button class="a9-card" type="button" data-title="poster" data-kind="" data-full="assets/apps/the-end.jpg" style="--ar: 842 / 1191"><span class="a9-frame"><img src="assets/apps/the-end.jpg" alt="poster" loading="lazy"></span><span class="label a9-name">poster</span></button>
+        <button class="a9-card" type="button" data-title="animated logo V2" data-kind="" data-video="assets/apps/logo-ink-2.mp4" style="--ar: 16 / 9"><span class="a9-frame"><video src="assets/apps/logo-ink-2.mp4" poster="assets/apps/logo-ink-2.jpg" muted loop playsinline preload="none"></video></span><span class="label a9-name">animated logo V2</span></button>
+      </div>
+    </div>
+    <p class="label a9-hint">hover to slow down · click to open</p>
+    <div class="a9-view" id="a9View" hidden role="dialog" aria-label="Application">
+      <button class="a9-close label" type="button">close ✕</button>
+      <div class="a9-media"></div>
+      <p class="label a9-view-cap"></p>
+    </div>
+  </section>
+  <footer class="site-foot"><span>Giovanna Marcon Dalcol</span><i aria-hidden="true">|</i><span>Branding</span></footer>
+</main>
+
+<button class="replay-fab" id="replayIntro" type="button" aria-label="Watch the opening again">
+  <span class="rf-text">watch opening again</span>
+  <svg class="rf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
+<canvas id="grain" class="grain" width="480" height="270" aria-hidden="true"></canvas>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/CustomEase.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/SplitText.min.js"></script>
+<script src="js/logo.js?v=51"></script>
+<script src="js/sfx-data.js"></script>
+<script src="js/sound.js?v=51"></script>
+<script src="js/intro.js?v=51"></script>
+<script src="js/scene1.js?v=51"></script>
+<script src="js/scene2.js?v=51"></script>
+<script src="js/scene3.js?v=51"></script>
+<script src="js/scene4.js?v=51"></script>
+<script src="js/scene5.js?v=51"></script>
+<script src="js/scene6.js?v=51"></script>
+<script src="js/scene7.js?v=51"></script>
+<script src="js/scene8.js?v=51"></script>
+<script src="js/scene9.js?v=51"></script>
+</body>
+</html>

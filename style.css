@@ -1,18 +1,33 @@
+@font-face {
+  font-family: 'Caramel Maison';
+  src: url('caramel-maison-alta.woff2') format('woff2');
+  font-display: swap;
+}
+
 /* ==========================================================================
    CSS Variáveis Globais
    ========================================================================== */
-@font-face {
-  font-family: 'Pangolin';
-  src: url('Pangolin-Regular.ttf') format('truetype');
-}
-
 :root {
   --primary-color: #ff3366;
   --text-color: #ffffff;
   --bg-color: #1a1a1a;
   
-  --font-main: 'Outfit', sans-serif;
-  --font-hand: 'Pangolin', cursive;
+  /* Para trocar a fonte do site inteiro: mude aqui e no link do Google Fonts (index.html) */
+  --font-display: 'Caramel Maison', 'Geist', system-ui, sans-serif; /* nome, rótulos da mesa e título de cada janela */
+  --font-title: 'Geist', system-ui, sans-serif;
+  --font-main: 'Geist', system-ui, sans-serif;
+  --title-track: -0.02em;
+  --title-weight: 600;
+
+  /* Cores do papel: usadas nas janelas do desktop e em toda a versão mobile */
+  --bg: #faf4e5;
+  --surface: #fffefa;
+  --track: #f0e8d7;
+  --ink: #231a15;
+  --soft: #5b4f47;
+  --line: #e0d7c9;
+  --wine: #a3202f;
+  --on-wine: #fffdf7;
 }
 
 /* ==========================================================================
@@ -40,7 +55,8 @@ body {
    ========================================================================== */
 .desk-container {
   position: absolute;
-  top: 51.5%; /* Meio-termo para não cortar o crachá mas também não revelar a borda vazia da imagem de fundo */
+  top: 50.5%; /* a madeira passa um pouco do topo da tela, sem cortar o crachá */
+  container-type: inline-size;
   left: 50%;
   transform: translate(-50%, -50%);
   
@@ -53,7 +69,7 @@ body {
   min-width: calc(102vh * (16/9));
   
   /* Imagem de Fundo (versão WebP: ~380 KB em vez do PNG de 10 MB) */
-  background-image: url('assets/web/FUNDO.webp');
+  background-image: url('assets/luz/FUNDO-MESA.webp');
   background-size: cover;
   background-position: center;
   overflow: hidden;
@@ -90,7 +106,7 @@ body {
 
 /* DECORAÇÃO */
 .item-vaso { width: 18.15%; top: 9.01%; left: 1.45%; }
-.item-luminaria { width: 38.04%; top: 3.14%; left: 59.77%; }
+.item-luminaria { width: 38.04%; top: -0.7%; left: 61.05%; z-index: 56; } /* a haste sai pelo canto da tela */
 .item-cafe { width: 12.50%; top: 30.51%; left: 59.11%; }
 .item-carta { width: 15.80%; top: 29.80%; left: 73.85%; }
 
@@ -111,8 +127,8 @@ body {
 /* POSIÇÕES DOS TEXTOS (HOVER E FIXO) */
 .item-notebook .hover-label { --t: 23.43%; --l: 50.63%; --r: 0deg; --s: 1.05; color: #000; }
 .item-carta .hover-label { --t: 72.28%; --l: 45.57%; --r: 10deg; --s: 0.90; color: #000; }
-.item-mesa .hover-label { --t: 46.42%; --l: 50.31%; --r: -22deg; --s: 0.90; }
-.item-sketchbook .hover-label { --t: 32.96%; --l: 45.12%; --r: -18deg; --s: 0.85; }
+.item-mesa .hover-label { --t: 46.42%; --l: 50.31%; --r: -22deg; --s: 0.68; }
+.item-sketchbook .hover-label { --t: 32.96%; --l: 45.12%; --r: -18deg; --s: 0.66; }
 .item-chico .hover-label { --t: 20.30%; --l: 54.15%; --r: 0deg; --s: 0.90; color: #000; }
 .item-papel .paper-text { --t: 44.09%; --l: 49.88%; --r: 2deg; --s: 1.00; }
 
@@ -157,7 +173,7 @@ body {
   transition: opacity 0.3s ease;
 }
 
-.interactive-item:hover .hover-show {
+.interactive-item:is(:hover, :focus-visible, .is-lit) .hover-show {
   opacity: 1;
 }
 
@@ -165,7 +181,7 @@ body {
 .fade-on-hover {
   transition: opacity 0.3s ease;
 }
-.interactive-item:hover .fade-on-hover {
+.interactive-item:is(:hover, :focus-visible, .is-lit) .fade-on-hover {
   opacity: 0;
 }
 
@@ -175,6 +191,41 @@ body {
    .interactive-item:hover .sub-img também poderia ter zoom se eles saírem do lugar.
    Mas como estão absolutos em relação ao pai, se dermos o zoom no pai, tudo cresceria junto.
    Porém o base-img e sub-img são irmãos. Então vamos dar zoom no pai: */
+
+/* Sombra das folhas e plantinha que balançam (vento.js) */
+.vento-sombra,
+.vento-planta {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vento-sombra {
+  z-index: 55;
+  transition: opacity 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.vento-sombra.is-on,
+.vento-planta.is-on {
+  opacity: 1;
+}
+
+.item-vaso:has(.vento-planta.is-on) .base-img { opacity: 0; } /* o canvas já desenha o vaso inteiro */
+
+/* Raios de luz e penumbra, por cima dos objetos (tools/luz-mesa.py) */
+.desk-luz {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.item-chico video { filter: saturate(1.07) hue-rotate(-3deg) brightness(1.03); }
 
 /* ==========================================================================
    Line Boil Effect (Textos Flutuantes)
@@ -192,9 +243,11 @@ body {
   transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(var(--s, 1));
   opacity: 0;
   color: #fff;
-  font-family: var(--font-hand);
-  font-size: 2.5rem;
-  font-weight: bold;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 2.45cqw; /* acompanha o tamanho da mesa */
   white-space: nowrap;
   pointer-events: none;
   text-shadow: none;
@@ -202,7 +255,7 @@ body {
   z-index: 60;
 }
 
-.interactive-item:hover .hover-label {
+.interactive-item:is(:hover, :focus-visible, .is-lit) .hover-label {
   opacity: 1;
 }
 
@@ -216,65 +269,18 @@ body {
   font-family: var(--font-main);
   text-shadow: none;
   color: #333;
-  font-size: 1.2rem;
+  width: 80%; /* sempre menor que a folha, em qualquer tela */
+  font-size: 1.31cqw;
   pointer-events: none;
   z-index: 50;
 }
 
 .paper-text .name {
-  font-family: var(--font-hand);
-  font-size: 2rem;
+  width: 82%;
+  margin-inline: auto;
+  font-size: inherit;
+  margin-bottom: 0.4em;
   color: #000;
-  white-space: nowrap;
-}
-
-/* ==========================================================================
-   Animação Boil Tremida (Frame a Frame)
-   ========================================================================== */
-@keyframes boil-anim {
-  0%   { filter: url(#line-boil);   transform: rotate(-1deg) scale(1.02); }
-  33%  { filter: url(#line-boil-2); transform: rotate(1deg) scale(0.98); }
-  66%  { filter: url(#line-boil-3); transform: rotate(-0.5deg) scale(1.01); }
-  100% { filter: url(#line-boil);   transform: rotate(0.5deg) scale(1); }
-}
-
-/* Aplicando animação específica pros textos com translateX fixo */
-.boil-text {
-  animation: boil-anim-text 0.4s infinite steps(3);
-  animation-play-state: paused;
-}
-.interactive-item:hover .boil-text {
-  animation-play-state: running;
-}
-
-@keyframes boil-anim-text {
-  0%   { filter: url(#line-boil);   transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) - 1deg)) scale(calc(var(--s, 1) * 1.02)); }
-  33%  { filter: url(#line-boil-2); transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) + 1deg)) scale(calc(var(--s, 1) * 0.98)); }
-  66%  { filter: url(#line-boil-3); transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) - 0.5deg)) scale(calc(var(--s, 1) * 1.01)); }
-  100% { filter: url(#line-boil);   transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) + 0.5deg)) scale(calc(var(--s, 1) * 1)); }
-}
-
-@keyframes boil-anim-text-mild {
-  0%   { filter: url(#line-boil);   transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) - 0.2deg)) scale(calc(var(--s, 1) * 1.005)); }
-  33%  { filter: url(#line-boil-2); transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) + 0.2deg)) scale(calc(var(--s, 1) * 0.995)); }
-  66%  { filter: url(#line-boil-3); transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) - 0.1deg)) scale(calc(var(--s, 1) * 1.002)); }
-  100% { filter: url(#line-boil);   transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) + 0.1deg)) scale(calc(var(--s, 1) * 1)); }
-}
-
-/* Específico para o texto do Papel (Mais Suave) */
-.item-papel .boil-text {
-  animation: boil-anim-text-mild 0.7s infinite steps(3);
-  animation-play-state: running;
-}
-.interactive-item:hover .item-papel .boil-text {
-  animation-play-state: running;
-}
-
-@keyframes boil-filter-only {
-  0%   { filter: url(#line-boil); }
-  33%  { filter: url(#line-boil-2); }
-  66%  { filter: url(#line-boil-3); }
-  100% { filter: url(#line-boil); }
 }
 
 /* ==========================================================================
@@ -303,20 +309,19 @@ body {
 }
 
 .modal-window {
-  background-color: #f4ecd8; /* Papel amarelado estilo sketchbook/carta */
-  color: #333;
+  background: var(--bg);
+  color: var(--ink);
   width: 90%;
   max-width: 800px;
   max-height: 85vh;
   border-radius: 12px;
   padding: 40px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), inset 0 0 20px rgba(200, 180, 140, 0.2);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
   position: relative;
   overflow-y: auto;
   overflow-x: hidden; /* Esconder scrollbar horizontal caso a galeria vaze */
   transform: scale(1);
   transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.05"/></svg>'); /* Leve textura de ruído/papel */
   
   /* Ocultar barra de rolagem mas manter o scroll */
   scrollbar-width: none; /* Firefox */
@@ -333,15 +338,19 @@ body {
   transform: scale(0.9);
 }
 
+/* Acompanha a rolagem, na margem da janela. Altura externa zero: não empurra o conteúdo */
 .close-modal {
-  position: absolute;
-  top: 15px;
-  right: 20px;
+  position: sticky;
+  top: -25px; /* 15px da borda: o navegador soma o padding de 40px da janela */
+  float: right;
+  height: 35px;
+  margin: -25px -20px -10px 0;
+  z-index: 5;
   background: none;
   border: none;
-  font-size: 2rem;
+  font-size: 1.7rem;
   font-weight: bold;
-  color: #333;
+  color: var(--ink);
   cursor: pointer;
   transition: transform 0.2s;
   font-family: var(--font-main);
@@ -353,101 +362,21 @@ body {
 }
 
 .modal-content h2 {
-  font-family: var(--font-hand);
-  font-size: 3rem;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 2rem;
   margin-bottom: 20px;
   padding-bottom: 10px;
-  animation: boil-filter-only 0.4s infinite steps(3);
   will-change: filter;
   transform: translateZ(0);
+  animation: boil-filter 0.69s step-end infinite;
 }
 
 .modal-content p {
   font-size: 1.2rem;
   line-height: 1.6;
-}
-
-/* ==========================================================================
-   Estilos da Seção Projetos (Behance Card)
-   ========================================================================== */
-.text-center {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.behance-card {
-  background-color: rgba(255, 255, 255, 0.4);
-  border: 2px dashed rgba(0, 0, 0, 0.15);
-  border-radius: 16px;
-  padding: 30px;
-  margin-top: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transition: transform 0.3s ease, background-color 0.3s ease;
-  width: 100%;
-  max-width: 500px;
-}
-
-.behance-card:hover {
-  transform: translateY(-5px);
-  background-color: rgba(255, 255, 255, 0.6);
-}
-
-.behance-profile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.profile-pic {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 15px;
-  box-shadow: 0 5px 15px rgba(255, 51, 102, 0.3);
-}
-
-.behance-info h3 {
-  font-family: var(--font-hand);
-  font-size: 1.8rem;
-  margin-bottom: 5px;
-}
-
-.behance-info p {
-  font-size: 1rem;
-  color: #555;
-  margin-bottom: 0;
-}
-
-.behance-desc {
-  font-size: 1.1rem;
-  margin-bottom: 25px;
-  color: #333;
-}
-
-.behance-btn {
-  display: inline-block;
-  background-color: #0057ff; /* Behance Blue */
-  color: #fff;
-  font-family: var(--font-main);
-  font-weight: bold;
-  font-size: 1.1rem;
-  text-decoration: none;
-  padding: 12px 28px;
-  border-radius: 30px;
-  box-shadow: 0 4px 15px rgba(0, 87, 255, 0.3);
-  transition: all 0.3s ease;
-}
-
-.behance-btn:hover {
-  background-color: #0045cc;
-  box-shadow: 0 6px 20px rgba(0, 87, 255, 0.4);
-  transform: scale(1.05);
 }
 
 /* --- Barra de progresso de rolagem (topo da tela) --- */
@@ -472,7 +401,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  background: #8b2a32;
+  background: var(--wine);
   transform-origin: left center;
   transform: scaleX(0);
   will-change: transform;
@@ -483,7 +412,7 @@ body {
   right: auto;
   width: 4px;
   border-radius: 4px;
-  background: rgba(58, 44, 34, 0.1);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 #scroll-progress.is-vertical span {
@@ -491,56 +420,11 @@ body {
   transform-origin: center top;
 }
 
-/* --- Galeria Horizontal GSAP --- */
-.horiz-gallery-wrapper {
-  position: relative;
-  width: 100%;
-  height: 300000px; /* Cria espaço de rolagem gigante para o scroll infinito */
-  /* Remove overflow: hidden para permitir o position: sticky dos filhos */
-}
-
-.horiz-gallery-sticky {
-  position: sticky;
-  top: 40px; /* Margem do topo ao pinar no modal */
-  overflow: hidden; /* Esconde perfeitamente qualquer imagem vazando para a esquerda/direita */
-  width: 100%;
-}
-
-.horiz-gallery-strip {
-  display: flex;
-  flex-wrap: nowrap;
-  will-change: transform;
-  position: relative;
-  /* Largura vai ser definida pelo conteúdo flex */
-}
-
-.project-wrap {
-  height: 65vh;
-  padding: 0 15px; /* Reduz espaçamento, deixa mais perto */
-  box-sizing: border-box;
-  flex-shrink: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.project-wrap img {
-  height: 100%;
-  width: auto; /* Mantém a proporção original da imagem */
-  object-fit: contain;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
 /* --- Galeria Bento (Desktop) ---------------------------------------------
    Montada pelo script.js a partir das artes da faixa. Em repouso, cada bloco
    tem a largura proporcional à arte (--a) e cada linha a altura proporcional
    (--g). Ao passar o mouse, a linha e o bloco crescem e os vizinhos se ajustam.
    Clique abre a arte em tela cheia (lightbox). */
-.tip-mobile {
-  display: none;
-}
-
 .bento-gallery {
   --bento-gap: 10px;
   --bento-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -568,7 +452,7 @@ body {
   border: 0;
   border-radius: 10px;
   overflow: hidden;
-  background-color: #e6dbc3;
+  background-color: var(--track);
   cursor: zoom-in;
   transition: flex-grow 0.6s var(--bento-ease), opacity 0.35s ease;
 }
@@ -597,7 +481,7 @@ body {
 }
 
 .bento-tile:focus-visible {
-  outline: 3px solid #8b2a32;
+  outline: 3px solid var(--wine);
   outline-offset: 2px;
 }
 
@@ -638,10 +522,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 15px;
-  background: rgba(255,255,255,0.4);
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
   padding: 20px;
   border-radius: 12px;
-  border: 2px dashed rgba(0,0,0,0.15);
+  border: 2px dashed var(--line);
   width: 100%;
 }
 
@@ -649,40 +533,30 @@ body {
 .contact-form textarea {
   width: 100%;
   padding: 12px;
-  border: 1px solid rgba(0,0,0,0.1);
+  border: 1px solid var(--soft);
   border-radius: 8px;
-  font-family: sans-serif;
-  background: rgba(255, 255, 255, 0.9);
+  font-family: inherit;
+  background: var(--surface);
   font-size: 1rem;
+}
+
+.contact-form label {
+  margin-bottom: -10px;
+  font-weight: 500;
+  color: var(--soft);
 }
 
 .contact-form textarea {
   resize: vertical;
 }
 
-.submit-btn {
-  background-color: rgba(139, 42, 50, 0.1);
-  color: #8b2a32;
-  border: none;
-  padding: 12px;
-  border-radius: 30px;
-  font-family: var(--font-hand);
-  font-size: 1.5rem;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.submit-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 5px 15px rgba(139, 42, 50, 0.2);
-}
-
 .form-status {
   text-align: center;
-  font-family: var(--font-hand);
+  font-family: var(--font-main);
+  font-weight: 600;
   font-size: 1.2rem;
   line-height: 1.3;
-  color: #8b2a32;
+  color: var(--wine);
 }
 
 .form-status.is-error {
@@ -696,17 +570,19 @@ body {
 
 .social-badges-container {
   width: 100%;
-  max-width: 280px;
+  max-width: 310px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
 }
 
 .social-badges-container h3 {
-  font-family: var(--font-hand);
+  font-family: var(--font-title);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-track);
   text-align: left;
   margin-bottom: 15px;
-  color: #333;
+  color: var(--ink);
 }
 
 .social-badges {
@@ -734,21 +610,26 @@ body {
 }
 
 .social-icon {
+  flex: none;
   width: 45px;
   height: 45px;
   object-fit: cover;
   border-radius: 10px;
   z-index: 2;
   box-shadow: 2px 4px 10px rgba(0,0,0,0.2);
-  animation: boil-filter-only 0.7s infinite steps(3);
+  animation: boil-filter 0.69s step-end infinite;
 }
 
 .social-text {
-  background-color: white;
-  color: #333;
-  font-family: var(--font-hand);
-  font-size: 1.1rem;
-  padding: 6px 15px 6px 20px; 
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-main);
+  font-weight: 600;
+  font-size: 1rem;
+  min-width: 0;
+  min-height: 42px;
+  white-space: nowrap;
+  padding: 6px 12px 6px 22px;
   border-radius: 0 10px 10px 0;
   margin-left: -12px; 
   flex-grow: 1;
@@ -761,7 +642,7 @@ body {
 }
 
 .social-badge:hover:not(.no-hover) .social-text {
-  color: #0055ff;
+  color: var(--wine);
   text-decoration: underline;
 }
 
@@ -769,24 +650,22 @@ body {
 #lightbox {
   position: fixed;
   top: 0; left: 0; width: 100%; height: 100%;
-  background-color: rgba(0, 0, 0, 0.9);
-  z-index: 2000;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background-color: rgba(20, 14, 10, 0.94);
+}
+
+#lightbox[open] {
   display: flex;
   justify-content: center;
   align-items: center;
-  opacity: 1;
-  transition: opacity 0.3s ease;
-}
-
-#lightbox.hidden {
-  opacity: 0;
-  pointer-events: none;
 }
 
 #lightbox-img {
   max-width: 90%;
   max-height: 90%;
-  border: 12px solid #f4ecd8; /* Borda amarelada de sketchbook/papel */
+  border: 12px solid var(--surface);
   border-radius: 4px;
   box-shadow: 0 10px 40px rgba(0,0,0,0.8);
   object-fit: contain;
@@ -829,9 +708,32 @@ body {
   left: 50%;
   transform: translateX(-50%);
   color: #f4ecd8;
-  font-family: var(--font-hand);
+  font-family: var(--font-main);
+  font-weight: 600;
   font-size: 1.1rem;
   z-index: 2001;
+}
+
+.lightbox-link {
+  white-space: nowrap;
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 44px;
+  background: var(--bg);
+  color: var(--ink);
+  text-decoration: none;
+  z-index: 2001;
+}
+
+.lightbox-link[hidden] {
+  display: none;
+}
+
+#lightbox.tem-link #lightbox-img {
+  max-height: 80%;
+  margin-bottom: 84px;
 }
 
 .close-lightbox {
@@ -855,247 +757,540 @@ body {
 /* ==========================================================================
    Estilos do Modal Sobre Mim
    ========================================================================== */
-#modal-sobre-mim {
-  --text-main: #4a3b32;
-  --accent-red: var(--primary-color);
-  --accent-green: #9eb28f;
-  --accent-yellow: #e8d59e;
-  --accent-blue: #a3c4d1;
-  --polaroid-bg: #fcfbf9;
-  --tape-color: rgba(230, 218, 195, 0.9);
+#modal-sobre-mim,
+#modal-fun-facts {
+  --text-main: var(--soft);
+  --linha: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
-#modal-sobre-mim h3.secao-titulo-sm, #modal-sobre-mim h3.secao-titulo {
-  font-family: var(--font-hand);
-  color: #8b2a32;
-  font-size: 2.2rem;
+#modal-sobre-mim :is(.secao-titulo, .secao-titulo-sm) {
+  font-family: var(--font-title);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-track);
+  color: var(--ink);
+  font-size: 1.4rem;
+  line-height: 1.1;
   margin-bottom: 20px;
-  text-align: center;
-  will-change: filter;
-  transform: translateZ(0);
+  text-align: left;
 }
 
 #modal-sobre-mim .secao-margem {
-  margin-bottom: 80px;
-  padding-top: 60px;
+  margin-top: 72px;
 }
 
-/* Quem é Giwz */
+/* Quem sou eu */
 .sobre-container {
-  margin-bottom: 100px;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 36px;
+  align-items: start;
 }
 
-.perfil-foto-flutuante {
-  float: right;
-  width: 200px;
-  margin: -40px -40px 30px 40px;
-  transform: rotate(4deg);
-  position: relative;
-  z-index: 10;
-}
-
-.perfil-foto-flutuante img {
+.sobre-foto img {
+  display: block;
   width: 100%;
-  aspect-ratio: 1/1;
+  height: auto;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: 4px;
-  border: 10px solid var(--polaroid-bg);
-  border-bottom: 30px solid var(--polaroid-bg);
-  box-shadow: 4px 6px 15px rgba(0,0,0,0.15);
-}
-
-.sobre-texto {
-  width: 100%;
-  padding: 30px;
-  background-color: rgba(255, 255, 255, 0.6);
-  border: 2px dashed rgba(0,0,0,0.15);
-  border-radius: 10px;
+  border-radius: 20px;
 }
 
 .sobre-texto p {
-  font-size: 1.1rem;
-  margin-bottom: 15px;
+  font-size: 1.05rem;
+  line-height: 1.6;
   color: var(--text-main);
 }
-#modal-sobre-mim .sobre-texto h3.secao-titulo-sm {
-  text-align: left;
-  margin-bottom: 25px;
-  border-bottom: none;
+
+.sobre-texto p + p {
+  margin-top: 14px;
 }
 
-/* Fita Adesiva */
-.tape {
-  position: absolute;
-  width: 100px;
-  height: 30px;
-  background-color: rgba(230, 218, 195, 0.9);
-  top: -15px;
-  left: 50%;
-  transform: translateX(-50%) rotate(-3deg);
-  z-index: 5;
-  background-image: linear-gradient(90deg, transparent 50%, rgba(255,255,255,0.3) 50%);
-  background-size: 4px 100%;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-/* Gostos x Não Gostos */
+/* Gosto e não gosto */
 .gostos-wrapper {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+  margin-top: 72px;
+}
+
+#modal-sobre-mim .gostos-lado .secao-titulo-sm {
   display: flex;
-  gap: 40px;
-  justify-content: center;
-  margin-bottom: 60px;
-  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 0;
+  padding-bottom: 12px;
 }
 
-.gostos-lado {
-  flex: 1;
-  min-width: 280px;
-  padding: 30px;
-  position: relative;
-  background-color: rgba(255, 255, 255, 0.6);
-  border: 2px dashed rgba(0,0,0,0.15);
-  border-radius: 10px;
-}
-
-.gostos-lado h3.secao-titulo-sm {
-  border-bottom: none;
-  display: inline-block;
-  margin-bottom: 15px;
+.doodle-gostos {
+  width: 84px;
+  height: 84px;
+  margin-bottom: -12px;
+  object-fit: contain;
+  object-position: bottom;
 }
 
 .gostos-lado ul {
   list-style: none;
-  padding-left: 10px;
+  padding: 0;
 }
 
 .gostos-lado li {
-  font-size: 1.1rem;
-  margin-bottom: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--linha);
+  font-size: 1.05rem;
+  line-height: 1.4;
   color: var(--text-main);
-  position: relative;
-  padding-left: 20px;
 }
 
-.gostos-lado li::before {
-  content: '• ';
-  color: var(--accent-red);
-  font-weight: bold;
-  position: absolute;
-  left: 0;
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.doodle-gostos {
-  position: absolute;
-  width: 100px;
-  height: 100px;
-  object-fit: contain;
-  z-index: 5;
-  filter: drop-shadow(2px 3px 5px rgba(0,0,0,0.15));
-}
-
-/* Grids e Cards */
-.grid-padrao {
+/* Álbuns */
+.sobre-albuns {
   display: grid;
-  gap: 25px;
-  padding: 10px 0;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 20px;
 }
-
-.card-base {
-  background-color: var(--polaroid-bg);
-  padding: 15px;
-  box-shadow: 3px 6px 15px rgba(0,0,0,0.1);
-  position: relative;
-  text-align: center;
-  border-radius: 4px;
-}
-
-.album-card {
-  padding: 20px;
-  transition: transform 0.3s;
-}
-
 
 .album-card img {
+  display: block;
   width: 100%;
-  aspect-ratio: 1/1;
+  aspect-ratio: 1;
   object-fit: cover;
-  border: 4px solid rgba(0,0,0,0.05);
-  margin-bottom: 15px;
+  border-radius: 12px;
+  margin-bottom: 12px;
 }
 
 .album-card h4 {
-  font-size: 1.2rem;
-  font-family: var(--font-main);
+  font: 600 1.02rem/1.3 var(--font-main);
   color: var(--text-main);
-  margin-bottom: 5px;
 }
+
 .album-card p {
-  font-size: 0.9rem;
-  opacity: 0.7;
+  margin-top: 2px;
+  font-size: 0.95rem;
+  color: var(--soft);
 }
 
-/* Hobbies */
-.hobby-card {
-  border: 1px dashed rgba(0,0,0,0.2);
-  border-radius: 12px;
-  padding: 25px 20px;
-  transition: transform 0.3s;
+/* Post-its do Fun Facts: quadrados, com a faixa da cola e a ponta dobrada */
+#modal-fun-facts { max-width: 980px; background: #f4b3b0; }
+
+.postits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px;
+  align-items: start;
+  padding: 26px 6px 30px;
 }
 
-
-.hobby-card h4 {
-  font-family: var(--font-hand);
-  font-size: 1.5rem;
-  color: #333;
-  margin-bottom: 10px;
-  margin-top: 5px;
+.postit {
+  --cor: #fcf3d9;
+  --verso: #e3d3a6;
+  --dobra: 40px;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  padding: 34px 22px 30px;
+  transform: rotate(var(--giro));
+  filter: drop-shadow(0 1px 1px rgba(60, 35, 15, 0.22)) drop-shadow(0 12px 9px rgba(60, 35, 15, 0.24));
 }
 
-.hobby-card p {
-  font-size: 1rem;
-  color: rgba(0,0,0,0.8);
-  line-height: 1.5;
+.postit:nth-child(1) { --giro: -1.8deg; }
+.postit:nth-child(2) { --giro: 1.4deg; margin-top: 16px; }
+.postit:nth-child(3) { --giro: -0.9deg; margin-top: 4px; }
+
+.postit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(120, 80, 10, 0.1) 0 24px, transparent 25px),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.32), transparent 45%, rgba(80, 40, 0, 0.08)),
+    var(--cor);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--dobra)), calc(100% - var(--dobra)) 100%, 0 100%);
 }
 
-/* Estilos do Modal Fun Facts */
-#modal-fun-facts .card-base p {
-  text-align: left;
+.postit::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--dobra);
+  height: var(--dobra);
+  background: linear-gradient(135deg, var(--verso) 12%, var(--cor) 50%);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
-.adesivo-decor {
+.postit h4 {
+  font: 600 1.15rem/1.3 var(--font-main);
+  color: #231a15;
+  margin-bottom: 6px;
+}
+
+.postit p {
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: #3d3028;
+}
+
+.estrela {
   position: absolute;
   width: 70px;
-  height: 70px;
-  object-fit: contain;
-  z-index: 5;
-  filter: hue-rotate(var(--hue, 0deg)) drop-shadow(2px 3px 5px rgba(0,0,0,0.15));
+  height: auto;
   transform: rotate(var(--rot, 0deg));
 }
 
-/* Wrapper da abertura mobile: no desktop não interfere no layout */
-.mobile-hero {
-  display: contents;
+.postit:nth-child(1) .estrela { top: -32px; right: -24px; }
+.postit:nth-child(2) .estrela { bottom: -38px; left: -30px; width: 78px; }
+.postit:nth-child(3) .estrela { top: 47%; right: -36px; width: 60px; }
+
+.postit:nth-child(2) { padding-bottom: 54px; } /* a estrela nunca encosta no texto */
+.postit:nth-child(3) p { padding-right: 8px; }
+
+/* Hobbies: título e texto em linha */
+.sobre-hobby {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 8px 36px;
+  padding: 20px 0;
+  border-top: 1px solid var(--linha);
 }
 
-.mobile-intro,
-.hero-marquee,
-#mobile-dock,
-.section-object {
+.sobre-hobby h4 {
+  font: 600 1.05rem/1.5 var(--font-main);
+  color: var(--text-main);
+}
+
+.sobre-hobby p {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--text-main);
+}
+
+/* ==========================================================================
+   Peças compartilhadas (desktop e mobile)
+   ========================================================================== */
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--wine);
+  outline-offset: 3px;
+}
+
+/* Na madeira escura o foco precisa de duas cores para aparecer */
+.desk-container :focus-visible {
+  outline: 3px solid #fffdf7;
+  box-shadow: 0 0 0 7px var(--wine);
+  border-radius: 12px;
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Line boil (tremido quadro a quadro): rótulos da mesa, profissão e título das janelas */
+@keyframes boil-filter {
+  0%   { filter: url(#line-boil); }
+  33%  { filter: url(#line-boil-2); }
+  66%  { filter: url(#line-boil-3); }
+  100% { filter: url(#line-boil); }
+}
+
+.hover-label {
+  animation: boil-filter 0.69s step-end infinite paused;
+}
+
+.interactive-item:is(:hover, :focus-visible, .is-lit) .hover-label {
+  animation-play-state: running;
+}
+
+.role {
+  display: block;
+  animation: boil-filter 0.69s step-end infinite;
+}
+
+/* Etapas do processo sobre a arte final (o script.js cria as imagens) */
+.bento-tile .art-passo,
+.art .art-passo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.bento-tile .art-passo.is-saindo,
+.art .art-passo.is-saindo {
+  transition: opacity 0.35s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.bento-tile .art-passo.is-on,
+.art .art-passo.is-on {
+  opacity: 1;
+  transition: opacity 0.28s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/* Nome com line boil: 3 desenhos que se alternam (gerados por tools/nome-boil.py) */
+.name-boil {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: currentColor;
+  overflow: visible;
+}
+
+.name-boil use {
+  opacity: 0;
+  animation: name-boil 0.69s step-end infinite;
+}
+
+.name-boil use:nth-child(2) { animation-delay: -0.46s; }
+.name-boil use:nth-child(3) { animation-delay: -0.23s; }
+
+@keyframes name-boil {
+  0%     { opacity: 1; }
+  33.33% { opacity: 0; }
+  100%   { opacity: 0; }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--track);
+  color: var(--ink);
+  font: 600 1rem/1.2 var(--font-main);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--wine);
+  color: var(--on-wine);
+}
+
+.btn-wide {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.btn-behance {
+  gap: 10px;
+  min-height: 60px;
+  margin-top: 36px;
+  font-size: 1.15rem;
+  transition: background-color 150ms ease;
+}
+
+.btn-behance:active { background: color-mix(in srgb, var(--wine) 82%, #000); }
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-behance:hover { background: color-mix(in srgb, var(--wine) 82%, #000); }
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.profile,
+.tabs {
   display: none;
 }
 
+/* A grade simples de artes é do mobile: no desktop o script.js monta a bento */
+.js .arts,
+.js .arts-more {
+  display: none;
+}
 
 /* ==========================================================================
-   Fallback para Tablets e Dispositivos Touch em Modo Desktop (Paisagem)
+   Projetos: cartões
    ========================================================================== */
-@media (hover: none) and (orientation: landscape) {
-  .interactive-item .hover-label {
-    opacity: 0.92;
+.projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 28px 22px;
+  width: 100%;
+  text-align: left;
+}
+
+.project-card {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.project-cover {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 808 / 632;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--track);
+}
+
+.project-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-card h3 {
+  font: var(--title-weight) 1.25rem/1.2 var(--font-title);
+}
+
+.modal-content .project-card p {
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--soft);
+}
+
+/* ==========================================================================
+   Desktop: abertura no escuro e ajuda
+   ========================================================================== */
+.intro {
+  display: none;
+}
+
+.intro-on .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* Quarto escuro: só um resto de claridade em volta da luminária */
+.intro-dark {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 84% 14%, rgba(22, 14, 9, 0.62) 0, rgba(22, 14, 9, 0.93) 34%, rgba(16, 10, 7, 0.96) 100%);
+}
+
+.intro-note {
+  position: relative;
+  max-width: 560px;
+  padding: 24px;
+  text-align: center;
+  color: #f7ead0;
+}
+
+.intro-note h2 {
+  font: 400 clamp(2.2rem, 4vw, 3.2rem)/1.1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0;
+  animation: boil-filter 0.69s step-end infinite;
+  text-wrap: balance;
+}
+
+.intro-note p {
+  margin: 18px auto 28px;
+  max-width: 44ch;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.btn-light {
+  background: #ffd98a;
+  color: #2e1d10;
+}
+
+.intro :focus-visible {
+  outline-color: #fffdf7;
+}
+
+.help {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 900;
+}
+
+.help-btn {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--wine);
+  box-shadow: 0 6px 18px rgba(30, 16, 6, 0.35);
+  font: var(--title-weight) 1.75rem/1 var(--font-title);
+  cursor: pointer;
+}
+
+.help-panel {
+  position: absolute;
+  right: 0;
+  bottom: 66px;
+  width: 320px;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 14px 34px rgba(30, 16, 6, 0.4);
+  transform-origin: calc(100% - 26px) calc(100% + 40px);
+}
+
+.help-panel h2 {
+  font: var(--title-weight) 1.5rem/1.2 var(--font-title);
+}
+
+.help-panel p {
+  margin: 10px 0;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.help-panel .btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.scroll-lock {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name-boil use,
+  .hover-label,
+  .role,
+  .modal-content h2,
+  .intro-note h2,
+  .social-icon {
+    animation: none !important;
+  }
+
+  .name-boil use:first-child {
+    opacity: 1;
   }
 }
 
-
-
+.sub-title {
+  margin: 40px 0 16px;
+  font: var(--title-weight) 1.9rem/1.15 var(--font-title);
+}

@@ -1,837 +1,656 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const MOBILE_Q = '(orientation: portrait)';
-  const isMobileQuery = () => window.matchMedia(MOBILE_Q).matches;
-  // Inverso exato da MOBILE_Q: paisagem (notebook, tablet deitado, celular deitado) = desktop
-  const DESKTOP_Q = '(orientation: landscape)';
+  const root = document.documentElement;
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
 
-  const modalOverlay = document.getElementById('modal-overlay');
-  const interactiveItems = document.querySelectorAll('.interactive-item');
-  const closeButtons = document.querySelectorAll('.close-modal');
-  const modalWindows = document.querySelectorAll('.modal-window');
-  let activeModal = null;
-
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // A regra do mobile é definida no <head> do index.html (inclui o iPad nas duas posições)
+  const mobileQuery = window.matchMedia(window.MOBILE_Q || '(orientation: portrait)');
+  const isMobile = () => mobileQuery.matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // =========================================================================
-  // 1. Navegação nos itens interativos da mesa
+  // 0. Movimento: curvas e tempos usados no site inteiro
   // =========================================================================
-  interactiveItems.forEach(item => {
-    item.addEventListener('click', (e) => {
-      const href = item.getAttribute('href');
-      if (!href || !href.startsWith('#')) return;
+  const hasGsap = typeof gsap !== 'undefined' && typeof CustomEase !== 'undefined';
+  const motion = hasGsap && !reducedMotion;
+  const EASE = {};
+  const TIME = {
+    press: 0.12,    // apertar
+    release: 0.28,  // soltar
+    hover: 0.22,    // passar o mouse
+    pill: 0.3,      // pílula das abas
+    open: 0.52,     // capa que vira o projeto aberto
+    close: 0.2      // saídas
+  };
 
-      const targetId = href.substring(1); // ex: 'projetos', 'ilustracoes'
-      const modalId = `modal-${targetId}`;
-      const targetElement = document.getElementById(modalId);
-      if (!targetElement) return;
-
-      e.preventDefault();
-
-      if (isMobileQuery()) {
-        // MODO MOBILE: feedback visual ("acende") e scroll suave até a seção
-        item.classList.add('is-lit');
-        setTimeout(() => item.classList.remove('is-lit'), 450);
-
-        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        // MODO DESKTOP: abre o modal flutuante sobre a mesa
-        modalWindows.forEach(m => m.classList.add('hidden'));
-        modalOverlay.classList.remove('hidden');
-        targetElement.classList.remove('hidden');
-        activeModal = targetElement;
-
-        if (targetId === 'ilustracoes' && typeof ScrollTrigger !== 'undefined') {
-          setTimeout(() => ScrollTrigger.refresh(), 100);
-        }
-      }
-    });
-  });
+  if (hasGsap) {
+    gsap.registerPlugin(CustomEase);
+    EASE.land = CustomEase.create('land', '0.1,0.75,0.15,1');    // chega com velocidade e assenta
+    EASE.heavy = CustomEase.create('heavy', '0.75,0,0.18,1');    // objeto grande mudando de lugar
+    EASE.reveal = CustomEase.create('reveal', '0.22,1,0.36,1');  // resposta imediata
+    EASE.leave = CustomEase.create('leave', '0.55,0,0.9,0.35');  // saída
+    EASE.drop = CustomEase.create('drop', '0.34,1.3,0.64,1');    // objeto físico pousando
+  }
 
   // =========================================================================
-  // 2. Fechamento de modais (Desktop)
+  // 1. Navegação: o endereço (#projetos, #projeto-x...) diz o que está aberto,
+  //    então o botão Voltar e os links diretos funcionam
   // =========================================================================
-  const closeModal = () => {
-    if (activeModal) {
-      activeModal.classList.add('hidden');
-      modalOverlay.classList.add('hidden');
-      activeModal = null;
-      // No desktop a mesa é fixa: ao fechar, a página volta ao topo e o foco sai do botão que sumiu
-      // (senão o navegador pode rolar a página e a mesa sai do lugar)
-      document.activeElement?.blur();
-      if (!isMobileQuery()) window.scrollTo(0, 0);
+  const overlay = $('#modal-overlay');
+  const sections = $$('.modal-window');
+  const behindModal = $$('.desk-container, .help');
+  const tabs = $$('.tabs [role="tab"]');
+  const tabPill = $('.tab-pill');
+  let openSection = null;   // janela aberta no desktop
+  let opener = null;        // quem recebe o foco quando a janela fecha
+  let flipFrom = null;      // capa clicada, de onde a imagem do projeto sai
+  let goingBack = false;
+  let firstRender = true;
+
+  const idFromHash = () => decodeURIComponent(location.hash.slice(1));
+  const sectionById = (id) => document.getElementById(`modal-${id}`);
+  const projectById = (id) => (id.startsWith('projeto-') ? document.getElementById(id) : null);
+
+  const go = (id) => {
+    if (idFromHash() === id) return;
+    history.pushState({ inSite: true }, '', `#${id}`);
+    render();
+  };
+
+  // Volta um passo. Quem chegou direto por um link vai para o nível de cima
+  const goBack = (fallback = '') => {
+    if (goingBack) return;
+    if (history.state?.inSite) {
+      goingBack = true;
+      history.back();
+    } else {
+      history.replaceState(null, '', fallback ? `#${fallback}` : location.pathname + location.search);
+      render();
     }
   };
 
-  closeButtons.forEach(btn => btn.addEventListener('click', closeModal));
-
-  modalOverlay.addEventListener('click', (e) => {
-    if (e.target === modalOverlay) closeModal();
+  window.addEventListener('popstate', () => {
+    goingBack = false;
+    render();
   });
 
-  document.addEventListener('keydown', (e) => {
-    // Com o lightbox aberto, o Esc fecha só o lightbox (o modal continua aberto)
-    const lightboxOpen = !document.getElementById('lightbox')?.classList.contains('hidden');
-    if (e.key === 'Escape' && !lightboxOpen) closeModal();
-  });
+  const scrollToContact = () => sectionById('contato').scrollIntoView({ behavior: motion ? 'smooth' : 'auto' });
 
-  // =========================================================================
-  // 3. Dock Flutuante no Mobile (aparece ao subir o scroll, some ao descer)
-  // =========================================================================
-  const mobileDock = document.getElementById('mobile-dock');
-  const dockLinks = document.querySelectorAll('#mobile-dock .dock-link');
-  let lastScrollY = window.scrollY;
-  let dockTicking = false;
+  function render() {
+    const id = idFromHash();
+    const project = projectById(id);
+    const sectionId = project ? project.dataset.section : id;
+    const section = sectionId ? sectionById(sectionId) : null;
 
-  const handleDockScroll = () => {
-    if (!mobileDock || !isMobileQuery()) {
-      dockTicking = false;
+    if (!history.state?.lightbox) hideLightbox();
+    if (isMobile()) {
+      if (openSection) hideSection(false);
+      if (section?.dataset.panel) selectTab(sectionId);
+      if (id === 'contato' && firstRender) scrollToContact();
+    } else if (section !== openSection) {
+      if (openSection) hideSection(!section);
+      if (section) showSection(section);
+    }
+
+    $$('.project-dialog[open]').forEach((d) => { if (d !== project) hideProject(d); });
+    if (project && (!project.open || project.dataset.closing)) showProject(project);
+    ventar();
+    flipFrom = null;
+    firstRender = false;
+  }
+
+  // Links internos (mesa, botões e cartões)
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = link.getAttribute('href').slice(1);
+    if (!sectionById(id) && !projectById(id)) return;
+    e.preventDefault();
+    if (id === 'contato' && isMobile()) {
+      scrollToContact();
       return;
     }
-
-    const currentY = window.scrollY;
-    const diff = currentY - lastScrollY;
-    const heroHeight = document.querySelector('.mobile-hero')?.offsetHeight || 500;
-
-    // Se estiver no topo da página (dentro da mesa hero), esconde a dock
-    if (currentY < heroHeight * 0.75) {
-      mobileDock.classList.remove('is-visible');
-    } else if (diff < -8) {
-      // Rolando para CIMA: exibe a dock
-      mobileDock.classList.add('is-visible');
-    } else if (diff > 8) {
-      // Rolando para BAIXO: esconde a dock para cima
-      mobileDock.classList.remove('is-visible');
+    flipFrom = $('.project-cover img', link);
+    if (link.classList.contains('interactive-item')) opener = link;
+    if (link.classList.contains('case-prox')) { // troca de projeto sem empilhar: fechar leva sempre à lista
+      history.replaceState(history.state, '', `#${id}`);
+      render();
+      return;
     }
+    go(id);
+  });
 
-    lastScrollY = currentY;
-    dockTicking = false;
+  // =========================================================================
+  // 2. Desktop: janelas sobre a mesa
+  // =========================================================================
+  function showSection(section) {
+    openSection = section;
+    if (section.id === 'modal-ilustracoes') buildBento(); // só agora as artes começam a baixar
+    sections.forEach((s) => s.classList.toggle('hidden', s !== section));
+    overlay.classList.remove('hidden');
+    behindModal.forEach((el) => { el.inert = true; });
+    section.setAttribute('role', 'dialog');
+    section.setAttribute('aria-modal', 'true');
+    section.setAttribute('aria-labelledby', $('h2', section).id);
+    section.scrollTop = 0;
+    // O foco entra na janela: daqui o Tab só anda dentro dela
+    $('.close-modal', section).focus({ preventScroll: true });
+  }
+
+  function hideSection(restoreFocus = true) {
+    const id = openSection.id.replace('modal-', '');
+    openSection.classList.add('hidden');
+    overlay.classList.add('hidden');
+    behindModal.forEach((el) => { el.inert = false; });
+    openSection.removeAttribute('role');
+    openSection.removeAttribute('aria-modal');
+    openSection = null;
+    // ...e volta para o objeto da mesa que abriu a janela
+    if (restoreFocus) (opener || $(`.interactive-item[href="#${id}"]`))?.focus({ preventScroll: true });
+    opener = null;
+  }
+
+  $$('.close-modal').forEach((btn) => btn.addEventListener('click', () => goBack()));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay && openSection) goBack(); });
+
+  // =========================================================================
+  // 3. Mobile: abas e tema
+  // =========================================================================
+  function selectTab(id, animate = false) {
+    const index = tabs.findIndex((t) => t.dataset.tab === id);
+    tabs.forEach((tab, i) => {
+      const on = i === index;
+      tab.setAttribute('aria-selected', on);
+      tab.tabIndex = on ? 0 : -1;
+      const panel = sectionById(tab.dataset.tab);
+      panel.classList.toggle('is-tab-on', on);
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+    });
+    if (motion) gsap.to(tabPill, { xPercent: 100 * index, duration: animate ? TIME.pill : 0, ease: EASE.heavy, overwrite: true });
+    else tabPill.style.transform = `translateX(${100 * index}%)`;
+  }
+
+  const chooseTab = (tab) => {
+    selectTab(tab.dataset.tab, true);
+    history.replaceState(history.state, '', `#${tab.dataset.tab}`);
+    // Se a pessoa já tinha rolado, o novo conteúdo começa do começo, logo abaixo das abas
+    const contentTop = overlay.getBoundingClientRect().top;
+    const barBottom = $('.tabs').getBoundingClientRect().bottom;
+    if (contentTop < barBottom) window.scrollBy(0, contentTop - barBottom - 20);
   };
 
-  window.addEventListener('scroll', () => {
-    if (!dockTicking) {
-      window.requestAnimationFrame(handleDockScroll);
-      dockTicking = true;
-    }
-  }, { passive: true });
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => chooseTab(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      chooseTab(next);
+      next.focus({ preventScroll: true });
+    });
+  });
 
-  // Cliques na dock com scroll suave
-  dockLinks.forEach(link => {
-    link.addEventListener('click', (e) => {
-      const targetId = link.getAttribute('data-target');
-      const target = document.getElementById(targetId);
-      if (target) {
-        e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+  const themeBtn = $('.theme-btn');
+  const syncTheme = () => {
+    const dark = root.dataset.theme === 'dark';
+    themeBtn.setAttribute('aria-pressed', dark);
+    $('meta[name="theme-color"]').content = dark ? '#1c1613' : '#faf4e5';
+  };
+  themeBtn.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark';
+    else delete root.dataset.theme;
+    try { localStorage.setItem('tema', dark ? 'escuro' : 'claro'); } catch (_) {}
+    syncTheme();
+  });
+  syncTheme();
+
+  // =========================================================================
+  // 4. Projeto aberto: a capa clicada se abre até tomar a tela (o que acontece
+  //    lá dentro está no casos.js)
+  // =========================================================================
+  const casos = window.criarCasos({ motion, EASE });
+
+  function showProject(dialog) {
+    const cover = flipFrom?.parentElement.getBoundingClientRect();
+    delete dialog.dataset.closing;
+    if (hasGsap) {
+      gsap.killTweensOf(dialog);
+      gsap.set(dialog, { clearProps: 'opacity,clipPath' });
+    }
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    root.classList.add('scroll-lock');
+    casos.abrir(dialog);
+    if (!motion) return;
+    if (cover) {
+      const edges = [cover.top, innerWidth - cover.right, innerHeight - cover.bottom, cover.left]
+        .map((v) => `${Math.max(v, 0)}px`).join(' ');
+      gsap.fromTo(dialog, { clipPath: `inset(${edges} round 14px)` },
+        { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: TIME.open, ease: EASE.heavy, clearProps: 'clipPath' });
+    } else {
+      gsap.from(dialog, { opacity: 0, duration: 0.26, ease: EASE.reveal, clearProps: 'opacity' });
+    }
+  }
+
+  function hideProject(dialog) {
+    if (dialog.dataset.closing) return;
+    const finish = () => {
+      delete dialog.dataset.closing;
+      casos.fechar(dialog);
+      dialog.close(); // o navegador devolve o foco ao cartão
+      if (hasGsap) gsap.set(dialog, { clearProps: 'opacity,clipPath' });
+      if (!$('.project-dialog[open]')) root.classList.remove('scroll-lock');
+      ventar();
+    };
+    if (!motion) {
+      finish();
+      return;
+    }
+    dialog.dataset.closing = 'true';
+    gsap.to(dialog, { opacity: 0, duration: TIME.close, ease: EASE.leave, onComplete: finish });
+  }
+
+  $$('.project-dialog').forEach((dialog) => {
+    const close = () => goBack(dialog.dataset.section);
+    $$('.project-close, .case-voltar', dialog).forEach((btn) => btn.addEventListener('click', close));
+    dialog.addEventListener('cancel', (e) => { // tecla Esc
+      e.preventDefault();
+      close();
     });
   });
 
   // =========================================================================
-  // 4. Observador de seções visíveis (acende objeto do topo e atualiza dock)
+  // 5. Imagem em tela cheia (ilustrações)
   // =========================================================================
-  if ('IntersectionObserver' in window) {
-    const sectionObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        const id = entry.target.id;
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in-view');
+  const lightbox = $('#lightbox');
+  const lightboxImg = $('#lightbox-img');
+  const lightboxLink = $('#lightboxLink'); // só nas artes que têm projeto no Behance
+  const lightboxExtras = ['#lightboxPrev', '#lightboxNext', '#lightboxCounter'].map((sel) => $(sel));
+  let arts = [];
+  let artIndex = 0;
 
-          // Atualiza link ativo na dock
-          dockLinks.forEach(link => {
-            if (link.getAttribute('data-target') === id) {
-              link.classList.add('is-active');
-            } else {
-              link.classList.remove('is-active');
-            }
-          });
-        } else {
-          entry.target.classList.remove('in-view');
-        }
-      });
-    }, {
-      rootMargin: '-20% 0px -40% 0px',
-      threshold: 0.1
-    });
+  const showArt = (index, direction = 0) => {
+    artIndex = (index + arts.length) % arts.length;
+    const art = arts[artIndex];
+    const full = art.dataset.full;
+    lightboxImg.style.opacity = '0';
+    // No celular a versão média (1400) é de sobra; telas grandes usam a de 2560
+    lightboxImg.src = full ? (isMobile() ? full.replace('-2560', '-1400') : full) : (art.currentSrc || art.src);
+    lightboxImg.alt = art.alt;
+    lightboxLink.hidden = !art.dataset.behance;
+    lightbox.classList.toggle('tem-link', !lightboxLink.hidden);
+    if (art.dataset.behance) lightboxLink.href = art.dataset.behance;
+    if (lightboxImg.complete && lightboxImg.naturalWidth) lightboxImg.style.opacity = '1';
+    $('#lightboxCounter').textContent = `${artIndex + 1} / ${arts.length}`;
+    if (direction && motion) gsap.fromTo(lightboxImg, { x: 40 * direction }, { x: 0, duration: 0.3, ease: EASE.land, overwrite: true });
+  };
+  lightboxImg.addEventListener('load', () => { lightboxImg.style.opacity = '1'; });
 
-    modalWindows.forEach(win => sectionObserver.observe(win));
-
-    // Pausa o vídeo do Chico quando estiver fora da tela para poupar bateria
-    const chicoVideo = document.querySelector('.item-chico video');
-    if (chicoVideo) {
-      const videoObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            chicoVideo.play().catch(() => {});
-          } else {
-            chicoVideo.pause();
-          }
-        });
-      }, { threshold: 0.1 });
-      videoObserver.observe(chicoVideo);
-
-      // O vídeo só é baixado onde aparece (desktop): no celular a mesa não é exibida
-      if (!isMobileQuery()) chicoVideo.play().catch(() => {});
-    }
+  function openLightbox(img, group) {
+    arts = group;
+    lightboxExtras.forEach((el) => { el.hidden = arts.length < 2; });
+    showArt(Math.max(arts.indexOf(img), 0));
+    lightbox.showModal();
+    root.classList.add('scroll-lock');
+    // Um passo no histórico: o Voltar do celular fecha a arte em vez de sair do site
+    history.pushState({ inSite: true, lightbox: true }, '');
   }
 
-  // =========================================================================
-  // 5. Lightbox para Artes
-  // =========================================================================
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightbox-img');
-  const closeLightboxBtn = document.getElementById('closeLightbox');
-  const lightboxPrev = document.getElementById('lightboxPrev');
-  const lightboxNext = document.getElementById('lightboxNext');
-  const lightboxCounter = document.getElementById('lightboxCounter');
-
-  // Abre uma arte em tela cheia (usado pelo carrossel do celular e pela grade bento do desktop)
-  let openLightbox = () => {};
-
-  if (lightbox && lightboxImg) {
-    let arts = [];        // artes da galeria de onde veio o clique (na ordem)
-    let artIndex = 0;
-    let clearTimer = null;
-
-    const showArt = (index, direction = 0) => {
-      artIndex = (index + arts.length) % arts.length;
-      const art = arts[artIndex];
-
-      lightboxImg.style.opacity = '0';
-      // No celular usa a versão média (1400): leve e de sobra para a tela pequena
-      const full = art.getAttribute('data-full');
-      lightboxImg.src = full
-        ? (isMobileQuery() ? full.replace('-2560', '-1400') : full)
-        : (art.currentSrc || art.src);
-      lightboxImg.alt = art.alt || 'Arte Ampliada';
-      if (lightboxImg.complete && lightboxImg.naturalWidth) lightboxImg.style.opacity = '1';
-      if (lightboxCounter) lightboxCounter.textContent = `${artIndex + 1} / ${arts.length}`;
-
-      if (direction && typeof gsap !== 'undefined') {
-        gsap.fromTo(lightboxImg, { x: 40 * direction }, { x: 0, duration: 0.35, ease: 'power2.out' });
-      }
-    };
-
-    // A imagem só aparece quando termina de carregar (a versão grande demora um pouco)
-    lightboxImg.addEventListener('load', () => { lightboxImg.style.opacity = '1'; });
-
-    openLightbox = (img) => {
-      if (!img) return;
-      clearTimeout(clearTimer);
-
-      const group = img.closest('.horiz-gallery-strip, .bento-gallery');
-      arts = group ? Array.from(group.querySelectorAll('.art-img')) : [img];
-      const hasMany = arts.length > 1;
-      [lightboxPrev, lightboxNext, lightboxCounter].forEach((el) => { if (el) el.hidden = !hasMany; });
-
-      showArt(Math.max(arts.indexOf(img), 0));
-      lightbox.classList.remove('hidden');
-      document.documentElement.classList.add('lightbox-open');
-      document.dispatchEvent(new CustomEvent('lightbox:open'));
-
-      // Adiciona estado no histórico para o botão "Voltar" do celular fechar o lightbox
-      try {
-        history.pushState({ lightboxOpen: true }, '');
-      } catch (_) {}
-    };
-
-    // Delegação: a galeria é remontada pelo matchMedia, então o clique é ouvido no documento
-    document.addEventListener('click', (e) => {
-      const img = e.target.closest('.horiz-gallery-strip .art-img');
-      if (img) openLightbox(img);
-    });
-
-    const closeLightboxFunc = (shouldPopState = true) => {
-      lightbox.classList.add('hidden');
-      document.documentElement.classList.remove('lightbox-open');
-      clearTimer = setTimeout(() => { lightboxImg.src = ''; }, 250);
-      // Avisa qual arte estava aberta (o carrossel do celular volta para ela)
-      document.dispatchEvent(new CustomEvent('lightbox:close', { detail: { index: artIndex } }));
-
-      if (shouldPopState && history.state?.lightboxOpen) {
-        history.back();
-      }
-    };
-
-    if (closeLightboxBtn) {
-      closeLightboxBtn.addEventListener('click', () => closeLightboxFunc(true));
-    }
-
-    lightbox.addEventListener('click', (e) => {
-      if (e.target === lightbox) closeLightboxFunc(true);
-    });
-
-    // Troca de arte: botões, setas do teclado e deslizar o dedo para o lado
-    const stepArt = (direction) => {
-      if (arts.length > 1) showArt(artIndex + direction, direction);
-    };
-
-    if (lightboxPrev) lightboxPrev.addEventListener('click', () => stepArt(-1));
-    if (lightboxNext) lightboxNext.addEventListener('click', () => stepArt(1));
-
-    let swipeStartX = null;
-    lightbox.addEventListener('touchstart', (e) => {
-      swipeStartX = e.touches.length === 1 ? e.touches[0].clientX : null;
-    }, { passive: true });
-    lightbox.addEventListener('touchend', (e) => {
-      if (swipeStartX === null) return;
-      const dx = e.changedTouches[0].clientX - swipeStartX;
-      swipeStartX = null;
-      if (Math.abs(dx) > 50) stepArt(dx < 0 ? 1 : -1);
-    }, { passive: true });
-
-    document.addEventListener('keydown', (e) => {
-      if (lightbox.classList.contains('hidden')) return;
-      if (e.key === 'Escape') closeLightboxFunc(true);
-      else if (e.key === 'ArrowRight') stepArt(1);
-      else if (e.key === 'ArrowLeft') stepArt(-1);
-    });
-
-    window.addEventListener('popstate', () => {
-      if (!lightbox.classList.contains('hidden')) {
-        closeLightboxFunc(false);
-      }
-    });
+  function hideLightbox() {
+    if (!lightbox.open) return;
+    lightbox.close();
+    lightboxImg.removeAttribute('src');
+    if (!$('.project-dialog[open]')) root.classList.remove('scroll-lock');
   }
 
+  const stepArt = (direction) => { if (arts.length > 1) showArt(artIndex + direction, direction); };
+  $('#closeLightbox').addEventListener('click', () => goBack());
+  $('#lightboxPrev').addEventListener('click', () => stepArt(-1));
+  $('#lightboxNext').addEventListener('click', () => stepArt(1));
+  lightbox.addEventListener('click', (e) => { if (e.target === lightbox) goBack(); });
+  lightbox.addEventListener('cancel', (e) => { e.preventDefault(); goBack(); });
+  lightbox.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') stepArt(1);
+    else if (e.key === 'ArrowLeft') stepArt(-1);
+  });
+
+  let swipeStartX = null;
+  lightbox.addEventListener('touchstart', (e) => {
+    swipeStartX = e.touches.length === 1 ? e.touches[0].clientX : null;
+  }, { passive: true });
+  lightbox.addEventListener('touchend', (e) => {
+    if (swipeStartX === null) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    swipeStartX = null;
+    if (Math.abs(dx) > 50) stepArt(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
   // =========================================================================
-  // 6. GSAP e ScrollTrigger: Divisão Responsiva via matchMedia
+  // 6. Ilustrações: linhas ajustadas no mobile, grade bento no desktop
   // =========================================================================
-  if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
-    gsap.registerPlugin(ScrollTrigger);
-    if (typeof SplitText !== 'undefined') gsap.registerPlugin(SplitText);
+  const artsGrid = $('.arts');
+  const artImgs = $$('.art-img', artsGrid);
+  let bento = null;
 
-    const pinWrap = document.querySelector('.horiz-gallery-strip');
-    const galleryWrapper = document.querySelector('.horiz-gallery-wrapper');
-    const originalGalleryHTML = pinWrap ? pinWrap.innerHTML : '';
+  artsGrid.addEventListener('click', (e) => {
+    const art = e.target.closest('.art');
+    if (art) openLightbox($('img', art), artImgs);
+  });
 
-    const mm = gsap.matchMedia();
-
-    // -----------------------------------------------------------------------
-    // 6A. BRANCH DESKTOP (Mesa horizontal clássica + Galeria Bento no modal)
-    // -----------------------------------------------------------------------
-    mm.add(DESKTOP_Q, () => {
-      // Fecha qualquer estado mobile e restaura modais
-      document.querySelectorAll('.modal-window').forEach(m => m.classList.add('hidden'));
-      modalOverlay.classList.add('hidden');
-      activeModal = null;
-
-      // Entrada da mesa: os objetos "caem" no lugar, um depois do outro, com uma leve girada.
-      // A transição de transform do CSS (hover) fica desligada durante a animação.
-      if (!prefersReducedMotion) {
-        const deskItems = gsap.utils.toArray('.desk-container .item-wrapper');
-        gsap.set(deskItems, { transition: 'none' });
-        gsap.from(deskItems, {
-          y: -40,
-          opacity: 0,
-          rotation: () => gsap.utils.random(-8, 8),
-          duration: 0.9,
-          ease: 'back.out(1.5)',
-          stagger: 0.07,
-          delay: 0.1,
-          clearProps: 'transform,opacity,transition'
-        });
-      }
-
-      if (!pinWrap || !galleryWrapper) return;
-
-      galleryWrapper.classList.remove('gallery-scrub');
-      galleryWrapper.style.height = '';
-      galleryWrapper.style.display = 'none';
-
-      // Monta a grade bento a partir das mesmas artes da faixa (mesma ordem).
-      // Cada linha recebe as artes em sequência; a largura de cada bloco segue a
-      // proporção real da arte (--a) e a altura da linha segue a soma delas (--g),
-      // então em repouso nenhuma arte fica muito cortada.
-      const ROWS = [4, 3, 3, 4];
-      const sources = Array.from(pinWrap.querySelectorAll('.art-img'));
-      const bento = document.createElement('div');
-      bento.className = 'bento-gallery';
-
-      let index = 0;
-      let heightSum = 0;
-      ROWS.forEach(count => {
-        const row = document.createElement('div');
-        row.className = 'bento-row';
-        let aspectSum = 0;
-
-        sources.slice(index, index + count).forEach(src => {
-          const tile = document.createElement('button');
-          tile.type = 'button';
-          tile.className = 'bento-tile';
-          tile.setAttribute('aria-label', `Abrir "${src.alt}" em tela cheia`);
-
-          const img = src.cloneNode(true);
-          img.sizes = '(max-width: 1400px) 50vw, 700px';
-          const aspect = Number(src.dataset.aspect) || 1;
-          tile.style.setProperty('--a', aspect);
-          aspectSum += aspect;
-
-          tile.appendChild(img);
-          row.appendChild(tile);
-        });
-
-        row.style.setProperty('--g', (1 / aspectSum).toFixed(4));
-        heightSum += 1 / aspectSum;
-        bento.appendChild(row);
-        index += count;
-      });
-
-      // Proporção total da grade = largura / soma das alturas naturais das linhas
-      bento.style.setProperty('--bento-ratio', (1 / heightSum).toFixed(4));
-      galleryWrapper.after(bento);
-
-      // Clique no bloco abre a arte em tela cheia (mesmo lightbox do celular)
-      const onTileClick = (e) => {
-        const tile = e.target.closest('.bento-tile');
-        if (tile) openLightbox(tile.querySelector('.art-img'));
-      };
-      bento.addEventListener('click', onTileClick);
-
-      // Entrada suave das artes na primeira vez que o modal abre
-      const tiles = bento.querySelectorAll('.bento-tile');
-      gsap.set(tiles, { opacity: 0, y: 16 });
-      const reveal = () => gsap.to(tiles, {
-        opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', stagger: 0.03,
+  $('.arts-more').addEventListener('click', (e) => {
+    artsGrid.classList.add('is-open');
+    e.currentTarget.remove();
+    const added = $$('.art', artsGrid).slice(7);
+    added[0].focus({ preventScroll: true });
+    if (motion) {
+      added.forEach((el, i) => gsap.from(el, {
+        y: 24, opacity: 0, duration: 0.4, ease: EASE.land, delay: [0, 0.05, 0.12, 0.2][Math.min(i, 3)],
         clearProps: 'transform,opacity'
+      }));
+    }
+  });
+
+  // Processo em loop sobre a arte final. Com o mouse ou o foco em cima aparece a arte pronta
+  const contarProcesso = (bloco, arte, tempo) => {
+    const total = Number(arte.dataset.processo);
+    const nome = arte.dataset.full.match(/([^/]+)-2560/)[1];
+    let passos = [];
+    let atual = -1; // -1 é a arte final
+    let relogio = 0;
+    let visivel = false;
+    const mostrar = (i) => {
+      passos.forEach((passo, n) => {
+        passo.classList.toggle('is-saindo', i < 0 && n === atual);
+        passo.classList.toggle('is-on', n <= i);
       });
-      const ilustracoes = document.getElementById('modal-ilustracoes');
-      const observer = new MutationObserver(() => {
-        if (!ilustracoes.classList.contains('hidden')) {
-          reveal();
-          observer.disconnect();
+      atual = i;
+    };
+    const seguir = () => {
+      clearTimeout(relogio);
+      if (!visivel || !passos.length) return;
+      relogio = setTimeout(() => {
+        mostrar(atual + 1 < total ? atual + 1 : -1);
+        seguir();
+      }, atual < 0 ? tempo * 2.4 : tempo);
+    };
+    const pronta = () => { clearTimeout(relogio); mostrar(-1); };
+    const emFoco = () => bloco.matches(':hover, :focus-visible');
+    ['pointerenter', 'focus', 'click'].forEach((tipo) => bloco.addEventListener(tipo, pronta));
+    ['pointerleave', 'blur'].forEach((tipo) => bloco.addEventListener(tipo, seguir));
+    new IntersectionObserver(async ([e]) => {
+      visivel = e.isIntersecting;
+      if (visivel && !passos.length) { // só baixa as etapas quando a arte aparece na tela
+        const novos = Array.from({ length: total }, (_, i) => {
+          const passo = new Image();
+          passo.src = `desenhos/processo/${nome}-${i + 1}.webp`;
+          passo.alt = '';
+          passo.className = 'art-passo';
+          return passo;
+        });
+        await Promise.all(novos.map((passo) => passo.decode().catch(() => {})));
+        if (!passos.length) {
+          passos = novos;
+          bloco.append(...passos);
         }
+      }
+      if (visivel && !emFoco()) seguir();
+      else clearTimeout(relogio);
+    }, { threshold: 0.3 }).observe(bloco);
+  };
+  const ligarProcessos = (blocos) => {
+    if (!motion) return;
+    blocos.filter((bloco) => $('[data-processo]', bloco))
+      .forEach((bloco, i) => contarProcesso(bloco, $('[data-processo]', bloco), [950, 1120, 1030][i % 3]));
+  };
+  ligarProcessos($$('.art', artsGrid));
+
+  // Cada bloco tem a largura proporcional à arte (--a) e cada linha a altura que a soma pede (--g)
+  const buildBento = () => {
+    if (bento) return;
+    bento = document.createElement('div');
+    bento.className = 'bento-gallery';
+    let index = 0;
+    let heightSum = 0;
+    [4, 4, 3, 3, 2].forEach((count) => {
+      const row = document.createElement('div');
+      row.className = 'bento-row';
+      let aspectSum = 0;
+      artImgs.slice(index, index + count).forEach((src) => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'bento-tile';
+        tile.setAttribute('aria-label', `Ampliar a ilustração ${src.alt}`);
+        const img = src.cloneNode(true);
+        img.sizes = '(max-width: 1400px) 50vw, 700px';
+        const aspect = Number(src.dataset.aspect) || 1;
+        tile.style.setProperty('--a', aspect);
+        aspectSum += aspect;
+        tile.addEventListener('click', () => openLightbox(src, artImgs));
+        tile.appendChild(img);
+        row.appendChild(tile);
       });
-      observer.observe(ilustracoes, { attributes: true, attributeFilter: ['class'] });
+      row.style.setProperty('--g', (1 / aspectSum).toFixed(4));
+      heightSum += 1 / aspectSum;
+      bento.appendChild(row);
+      index += count;
+    });
+    bento.style.setProperty('--bento-ratio', (1 / heightSum).toFixed(4));
+    artsGrid.after(bento);
+    ligarProcessos($$('.bento-tile', bento));
+  };
 
-      return () => {
-        observer.disconnect();
-        bento.removeEventListener('click', onTileClick);
-        bento.remove();
-        galleryWrapper.style.display = '';
+  // =========================================================================
+  // 7. Desktop: abertura no escuro, ajuda e o Chico
+  // =========================================================================
+  const deskItems = $$('.desk-container a.interactive-item');
+  const intro = $('.intro');
+  let labelTimers = [];
+
+  // Acende os objetos em sequência, mostrando o nome de cada um
+  const showLabels = () => {
+    labelTimers.forEach(clearTimeout);
+    labelTimers = [];
+    deskItems.forEach((item, i) => {
+      const start = [0, 130, 300, 420, 620][i] || 0;
+      labelTimers.push(
+        setTimeout(() => item.classList.add('is-lit'), start),
+        setTimeout(() => item.classList.remove('is-lit'), start + 2600)
+      );
+    });
+  };
+
+  const closeIntro = () => {
+    if (!root.classList.contains('intro-on') || intro.dataset.leaving) return;
+    intro.dataset.leaving = 'true';
+    const done = () => {
+      root.classList.remove('intro-on');
+      behindModal.forEach((el) => { el.inert = false; });
+      showLabels();
+    };
+    if (!motion) {
+      done();
+      return;
+    }
+    // A lâmpada falha uma vez antes de pegar, e então a luz toma a mesa
+    gsap.timeline({ onComplete: done })
+      .to('.intro-note', { opacity: 0, y: -10, duration: 0.18, ease: EASE.leave }, 0)
+      .to('.intro-dark', { opacity: 0.6, duration: 0.07, ease: 'none' }, 0.2)
+      .to('.intro-dark', { opacity: 0.92, duration: 0.12, ease: 'none' }, 0.29)
+      .to('.intro-dark', { opacity: 0, duration: 0.75, ease: EASE.reveal }, 0.5);
+  };
+
+  if (root.classList.contains('intro-on') && !isMobile()) {
+    behindModal.forEach((el) => { el.inert = true; });
+    $('.intro-btn').focus({ preventScroll: true });
+  }
+  intro.addEventListener('click', closeIntro);
+
+  // Vento na sombra das folhas e na plantinha: só com a mesa à vista
+  const ventar = window.criarVento({
+    ativo: () => !isMobile() && !openSection && !$('dialog[open]'),
+    parado: reducedMotion
+  });
+
+  const helpBtn = $('.help-btn');
+  const helpPanel = $('.help-panel');
+  const toggleHelp = (open) => {
+    if (open === (helpBtn.getAttribute('aria-expanded') === 'true')) return;
+    helpBtn.setAttribute('aria-expanded', open);
+    if (!motion) {
+      helpPanel.hidden = !open;
+    } else if (open) {
+      helpPanel.hidden = false;
+      gsap.fromTo(helpPanel, { scale: 0.95, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: EASE.reveal, overwrite: true });
+    } else {
+      gsap.to(helpPanel, { scale: 0.97, opacity: 0, duration: 0.14, ease: EASE.leave, overwrite: true, onComplete: () => { helpPanel.hidden = true; } });
+    }
+  };
+  helpBtn.addEventListener('click', () => toggleHelp(helpBtn.getAttribute('aria-expanded') !== 'true'));
+  $('.help-show').addEventListener('click', () => {
+    toggleHelp(false);
+    showLabels();
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.help')) toggleHelp(false); });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || $('dialog[open]')) return; // os <dialog> cuidam do próprio Esc
+    if (root.classList.contains('intro-on')) closeIntro();
+    else if (helpBtn.getAttribute('aria-expanded') === 'true') {
+      toggleHelp(false);
+      helpBtn.focus();
+    } else if (openSection) goBack();
+  });
+
+  const chico = $('.item-chico video');
+
+  // =========================================================================
+  // 8. Botões e áreas clicáveis (GSAP)
+  // =========================================================================
+  const PRESSABLE = '.btn, .icon-btn, .help-btn, .project-close, .lightbox-nav, .close-modal, .close-lightbox, .tabs button';
+  const ZOOMABLE = '.project-card, .art'; // superfícies largas: a imagem cresce dentro da moldura
+
+  if (motion) {
+    // Apertar responde na hora; soltar devolve o botão ao lugar
+    let pressed = null;
+    const release = () => {
+      if (!pressed) return;
+      gsap.to(pressed, { scale: 1, duration: TIME.release, ease: EASE.drop, overwrite: 'auto' });
+      pressed = null;
+    };
+    document.addEventListener('pointerdown', (e) => {
+      pressed = e.target.closest(PRESSABLE);
+      if (pressed) gsap.to(pressed, { scale: 0.96, duration: TIME.press, ease: EASE.reveal, overwrite: 'auto' });
+    });
+    ['pointerup', 'pointercancel', 'dragend'].forEach((type) => document.addEventListener(type, release));
+
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      const onHover = (selector, enter, leave) => {
+        ['pointerover', 'pointerout'].forEach((type) => document.addEventListener(type, (e) => {
+          const el = e.target.closest?.(selector);
+          if (el && !el.contains(e.relatedTarget)) (type === 'pointerover' ? enter : leave)(el);
+        }));
       };
-    });
-
-    // -----------------------------------------------------------------------
-    // 6B. BRANCH MOBILE (banner + Galeria em carrossel automático)
-    // -----------------------------------------------------------------------
-    mm.add(MOBILE_Q, (ctx) => {
-      // Garante que o conteúdo da galeria é o original de 14 fotos (sem clones)
-      if (pinWrap) pinWrap.innerHTML = originalGalleryHTML;
-
-      // 1. Carrossel automático: uma arte inteira por vez, passando sozinha.
-      //    Tocar numa arte abre o lightbox, onde dá para trocar de arte à vontade.
-      //    Com "movimento reduzido" fica a faixa nativa com swipe (só CSS).
-      let galleryTeardown = () => {};
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (pinWrap && galleryWrapper && !reduceMotion) {
-        const sticky = galleryWrapper.querySelector('.horiz-gallery-sticky');
-        const slides = Array.from(pinWrap.querySelectorAll('.project-wrap'));
-        galleryWrapper.classList.add('gallery-carousel');
-
-        const SLIDE_SECONDS = 2; // passagem automática: rápida e constante (só o toque muda o ritmo)
-        let current = 0;
-        let transition = null;
-        let timer = null;
-        let inView = false;
-        let lightboxOpen = false;
-
-        // Só a arte atual e as 2 seguintes ficam renderizadas: as outras só são baixadas quando chegam perto
-        const markNear = () => {
-          slides.forEach((slide, i) => {
-            const ahead = (i - current + slides.length) % slides.length;
-            const near = ahead <= 2 || ahead === slides.length - 1; // atual, 2 seguintes e a anterior
-            slide.classList.toggle('is-near', near);
-            // Quem está perto carrega já (o lazy-load só espera a imagem aparecer, e ela entra "fora" da tela)
-            const img = slide.querySelector('img');
-            if (img) img.loading = near ? 'eager' : 'lazy';
-          });
-        };
-
-        let nextDelay = SLIDE_SECONDS; // depois de um toque, o automático espera o tempo definido no toque
-
-        const schedule = () => {
-          if (timer) timer.kill();
-          timer = inView && !lightboxOpen ? gsap.delayedCall(nextDelay, () => go(1)) : null;
-          nextDelay = SLIDE_SECONDS;
-        };
-
-        // direction: 1 = próxima (entra pela direita), -1 = anterior (entra pela esquerda)
-        // duration: o tempo da troca. O automático usa 0.6s; o toque define o seu (rápido ou lento)
-        function go(direction, duration = 0.6) {
-          if (transition && transition.isActive()) transition.progress(1); // termina a troca anterior
-          const from = slides[current];
-          current = (current + direction + slides.length) % slides.length;
-          const to = slides[current];
-          markNear();
-          from.classList.add('is-near'); // continua visível enquanto sai
-
-          const startTransition = () => {
-            if (slides[current] !== to) return; // o usuário já trocou de arte enquanto a imagem carregava
-            transition = gsap.timeline({
-              onComplete: () => {
-                gsap.set(from, { xPercent: 100 });
-                markNear();
-                schedule();
-              }
-            })
-              .fromTo(to, { xPercent: 100 * direction }, { xPercent: 0, duration, ease: 'power2.inOut' }, 0)
-              .to(from, { xPercent: -100 * direction, duration, ease: 'power2.inOut' }, 0);
-          };
-
-          // A troca só começa com a imagem que entra já decodificada: senão ela aparece de repente
-          const incoming = to.querySelector('img');
-          if (incoming && !incoming.complete) {
-            transition = null;
-            incoming.decode().catch(() => {}).then(startTransition);
-          } else {
-            startTransition();
-          }
-        }
-
-        const jumpTo = (index) => {
-          if (transition) transition.kill();
-          current = ((index % slides.length) + slides.length) % slides.length;
-          gsap.set(slides, { xPercent: 100 });
-          gsap.set(slides[current], { xPercent: 0 });
-          markNear();
-        };
-
-        jumpTo(0);
-
-        const viewObserver = new IntersectionObserver(([entry]) => {
-          inView = entry.isIntersecting;
-          schedule();
-        }, { threshold: 0.5 });
-        viewObserver.observe(sticky);
-
-        // Arrastar o dedo para o lado troca de arte e dá uma pausa maior no avanço automático
-        let touchStart = null;
-        const onTouchStart = (e) => {
-          if (e.touches.length !== 1) return;
-          touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now() };
-          if (timer) timer.kill();
-        };
-        const onTouchEnd = (e) => {
-          if (!touchStart) return;
-          const dx = e.changedTouches[0].clientX - touchStart.x;
-          const dy = e.changedTouches[0].clientY - touchStart.y;
-          // Quem controla o ritmo é o dedo: um gesto rápido troca depressa e deixa o automático esperar mais;
-          // um gesto lento troca devagar e o automático demora um pouco para voltar
-          const seconds = Math.max((performance.now() - touchStart.t) / 1000, 0.05);
-          const speed = Math.abs(dx) / seconds; // px por segundo
-          touchStart = null;
-          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-            const fast = speed > 900;
-            nextDelay = fast ? 5 : 3;
-            go(dx < 0 ? 1 : -1, fast ? 0.3 : 1.1);
-          } else {
-            schedule();
-          }
-        };
-        const onTouchCancel = () => { touchStart = null; schedule(); };
-        sticky.addEventListener('touchstart', onTouchStart, { passive: true });
-        sticky.addEventListener('touchend', onTouchEnd, { passive: true });
-        sticky.addEventListener('touchcancel', onTouchCancel, { passive: true });
-
-        const onLightboxOpen = () => { lightboxOpen = true; schedule(); };
-        const onLightboxClose = (e) => {
-          lightboxOpen = false;
-          const index = e.detail?.index;
-          if (Number.isInteger(index) && index !== current) jumpTo(index);
-          schedule();
-        };
-        document.addEventListener('lightbox:open', onLightboxOpen);
-        document.addEventListener('lightbox:close', onLightboxClose);
-
-        galleryTeardown = () => {
-          if (timer) timer.kill();
-          if (transition) transition.kill();
-          viewObserver.disconnect();
-          sticky.removeEventListener('touchstart', onTouchStart);
-          sticky.removeEventListener('touchend', onTouchEnd);
-          sticky.removeEventListener('touchcancel', onTouchCancel);
-          document.removeEventListener('lightbox:open', onLightboxOpen);
-          document.removeEventListener('lightbox:close', onLightboxClose);
-          galleryWrapper.classList.remove('gallery-carousel');
-        };
-      }
-
-      // 2. Faixa do hero: artes horizontais passando sem parar (loop infinito para o lado)
-      let marqueeTeardown = () => {};
-      let marqueeDrift = null;
-      const marquee = document.querySelector('.hero-marquee-track');
-
-      if (marquee && !reduceMotion) {
-        const originals = Array.from(marquee.children);
-        const copies = originals.map((img) => marquee.appendChild(img.cloneNode(true)));
-
-        // Largura de um conjunto = distância até a primeira cópia (as larguras vêm do CSS, sem esperar o download)
-        const setWidth = copies[0].offsetLeft - originals[0].offsetLeft;
-        const PX_PER_SECOND = 40;
-
-        const drift = gsap.to(marquee, {
-          x: -setWidth,
-          duration: setWidth / PX_PER_SECOND,
-          ease: 'none',
-          repeat: -1
-        });
-        marqueeDrift = drift;
-
-        // Entrada: a faixa "abre" de cima para baixo, como uma cortina
-        gsap.from(marquee.parentElement, {
-          clipPath: 'inset(0% 0% 100% 0%)',
-          duration: 1.2,
-          ease: 'power4.inOut',
-          clearProps: 'clipPath'
-        });
-
-        // Só anda enquanto a faixa aparece na tela (poupa bateria)
-        const driftTrigger = ScrollTrigger.create({
-          trigger: marquee.parentElement,
-          start: 'top bottom',
-          end: 'bottom top',
-          onToggle: (self) => (self.isActive ? drift.play() : drift.pause())
-        });
-
-        marqueeTeardown = () => {
-          driftTrigger.kill();
-          drift.kill();
-          copies.forEach((img) => img.remove());
-          gsap.set(marquee, { clearProps: 'transform' });
-        };
-      }
-
-      // 3. Rotação sutil da polaroid em "Sobre Mim" ao rolar a tela
-      const polaroid = document.querySelector('.perfil-foto-flutuante');
-      if (polaroid) {
-        gsap.fromTo(polaroid, 
-          { rotation: 5 },
-          {
-            rotation: -2,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: polaroid,
-              start: 'top 80%',
-              end: 'bottom 20%',
-              scrub: true
-            }
-          }
-        );
-      }
-
-      // 4. Textos entram ao rolar, subindo de dentro de uma "máscara" (SplitText responsivo:
-      //    se a tela mudar, as linhas são refeitas). Títulos letra por letra; parágrafos linha por linha.
-      const splits = [];
-      if (!reduceMotion && typeof SplitText !== 'undefined') {
-        const revealOnScroll = (selector, splitVars, tweenVars) => {
-          gsap.utils.toArray(selector).forEach((el) => {
-            let played = false;
-            splits.push(SplitText.create(el, {
-              ...splitVars,
-              mask: 'lines',
-              autoSplit: true,
-              onSplit: (self) => {
-                if (played) return; // já apareceu: só refaz as linhas, sem animar de novo
-                return gsap.from(splitVars.type.includes('chars') ? self.chars : self.lines, {
-                  ...tweenVars,
-                  scrollTrigger: { trigger: el, start: 'top 88%', once: true, onEnter: () => { played = true; } }
-                });
-              }
-            }));
-          });
-        };
-
-        // Títulos: letra por letra, numa "onda"
-        revealOnScroll(
-          '.mobile-intro .welcome, #modal-projetos h2, #modal-ilustracoes h2, #modal-contato h2, .sobre-texto h3',
-          { type: 'chars, lines' },
-          { yPercent: 120, rotate: 10, duration: 0.8, ease: 'back.out(1.6)', stagger: 0.025 }
-        );
-
-        // Parágrafos: linha por linha
-        revealOnScroll(
-          '.sobre-texto > p, .behance-desc, #modal-ilustracoes .modal-content > p, #modal-contato .modal-content > p, .social-badges-container h3',
-          { type: 'lines' },
-          { yPercent: 110, duration: 0.9, ease: 'power4.out', stagger: 0.08 }
-        );
-      }
-
-      // 5. Cartões, galeria e redes também sobem de dentro de uma máscara (a máscara é um
-      //    recorte que se abre de baixo para cima enquanto o bloco sobe), em sequência
-      if (!reduceMotion) {
-        const blocks = gsap.utils.toArray('.sobre-texto, .behance-card, .horiz-gallery-wrapper, .contact-form, .social-badge');
-        gsap.set(blocks, { clipPath: 'inset(100% 0% 0% 0% round 14px)', y: 60 });
-        const revealBlock = (targets, extra) => gsap.to(targets, {
-          clipPath: 'inset(0% 0% 0% 0% round 14px)',
-          y: 0,
-          clearProps: 'clipPath,transform',
-          ...extra
-        });
-        ScrollTrigger.batch(blocks, {
-          start: 'top 100%', // assim que encosta na tela (antes era 92%, o que deixava os últimos sem gatilho)
-          once: true,
-          onEnter: (batch) => revealBlock(batch, { duration: 1.1, ease: 'power4.out', stagger: 0.12 })
-        });
-        // Rede de segurança: ao chegar no fim da página, tudo que ainda estiver escondido aparece
-        ScrollTrigger.create({
-          trigger: document.body,
-          start: 'bottom bottom',
-          once: true,
-          onEnter: () => revealBlock(blocks.filter((el) => el.style.clipPath), { duration: 0.6, stagger: 0.05 })
-        });
-
-        // Foto do card de Projetos: leve "zoom de câmera" enquanto o card passa pela tela
-        const profilePic = document.querySelector('.behance-card .profile-pic');
-        if (profilePic) {
-          gsap.fromTo(profilePic, { scale: 0.85 }, {
-            scale: 1.05,
-            ease: 'none',
-            scrollTrigger: { trigger: profilePic, start: 'top bottom', end: 'bottom top', scrub: true }
-          });
-        }
-      }
-
-      // 6. Velocity skew (demo do GSAP): ao rolar rápido, a faixa do topo e a galeria "entortam"
-      //    de leve e a faixa acelera; quando a rolagem para, tudo volta ao normal suavemente
-      let skewTrigger = null;
-      if (!reduceMotion) {
-        const skewTargets = gsap.utils.toArray('.hero-marquee-track, .horiz-gallery-strip');
-        const setSkew = gsap.quickSetter(skewTargets, 'skewY', 'deg');
-        const clampSkew = gsap.utils.clamp(-6, 6);
-        const proxy = { skew: 0 };
-
-        skewTrigger = ScrollTrigger.create({
-          onUpdate: (self) => {
-            const skew = clampSkew(self.getVelocity() / -350);
-            if (Math.abs(skew) > Math.abs(proxy.skew)) {
-              proxy.skew = skew;
-              gsap.to(proxy, {
-                skew: 0,
-                duration: 0.8,
-                ease: 'power3',
-                overwrite: true,
-                onUpdate: () => {
-                  setSkew(proxy.skew);
-                  if (marqueeDrift) marqueeDrift.timeScale(1 + Math.abs(proxy.skew) * 0.6);
-                }
-              });
-            }
-          }
-        });
-      }
-
-      return () => {
-        galleryTeardown();
-        marqueeTeardown();
-        splits.forEach((split) => split.revert());
-        if (skewTrigger) skewTrigger.kill();
-      };
-    });
-
-    // Refresh no carregamento completo de imagens
-    window.addEventListener('load', () => {
-      ScrollTrigger.refresh();
-    });
+      onHover('.btn, .help-btn',
+        (el) => gsap.to(el, { y: -2, duration: TIME.hover, ease: EASE.reveal, overwrite: 'auto' }),
+        (el) => gsap.to(el, { y: 0, scale: 1, duration: TIME.hover, ease: EASE.reveal, overwrite: 'auto' }));
+      onHover('.icon-btn',
+        (el) => gsap.to($('.icon', el), { rotation: -8, scale: 1.12, duration: TIME.hover, ease: EASE.drop, overwrite: 'auto' }),
+        (el) => gsap.to($('.icon', el), { rotation: 0, scale: 1, duration: TIME.hover, ease: EASE.reveal, overwrite: 'auto' }));
+      onHover(ZOOMABLE,
+        (el) => gsap.to($('img', el), { scale: 1.05, duration: 0.45, ease: EASE.reveal, overwrite: 'auto' }),
+        (el) => gsap.to($('img', el), { scale: 1, duration: 0.35, ease: EASE.reveal, overwrite: 'auto' }));
+    }
   }
 
   // =========================================================================
-  // 7. Barra de progresso de rolagem
-  // Desktop: em pé, por dentro da janela aberta (é ela que rola). Celular: no topo, acompanha a página.
+  // 9. Troca entre mobile e desktop (janela redimensionada, tela girada)
   // =========================================================================
-  const scrollBar = document.getElementById('scroll-progress');
-  if (scrollBar) {
-    const scrollFill = scrollBar.querySelector('span');
-    let scrollFrame = null;
-
-    const updateScrollBar = () => {
-      scrollFrame = null;
-      const openModal = document.querySelector('.modal-window:not(.hidden)');
-      const scroller = openModal && openModal.scrollHeight > openModal.clientHeight && getComputedStyle(openModal).overflowY === 'auto'
-        ? openModal
-        : null;
-
-      // No desktop, sem janela aberta, não há o que rolar (a mesa é fixa): a barra fica escondida
-      const pageScrolls = isMobileQuery();
-      const top = scroller ? scroller.scrollTop : window.scrollY;
-      const max = scroller
-        ? scroller.scrollHeight - scroller.clientHeight
-        : (pageScrolls ? document.documentElement.scrollHeight - window.innerHeight : 0);
-
-      const progress = max > 0 ? Math.min(top / max, 1) : 0;
-      const vertical = Boolean(scroller);
-      scrollBar.classList.toggle('is-vertical', vertical);
-
-      if (vertical) {
-        // Encostada na lateral direita da janela, com respiro em cima e embaixo
-        const box = scroller.getBoundingClientRect();
-        scrollBar.style.top = `${box.top + 24}px`;
-        scrollBar.style.left = `${box.right - 14}px`;
-        scrollBar.style.height = `${box.height - 48}px`;
-        scrollFill.style.transform = `scaleY(${progress})`;
-      } else {
-        scrollBar.removeAttribute('style');
-        scrollFill.style.transform = `scaleX(${progress})`;
-      }
-
-      scrollBar.classList.toggle('is-visible', max > 1);
-    };
-
-    const requestScrollBar = () => {
-      if (scrollFrame === null) scrollFrame = requestAnimationFrame(updateScrollBar);
-    };
-
-    document.addEventListener('scroll', requestScrollBar, { capture: true, passive: true });
-    window.addEventListener('resize', requestScrollBar);
-    // A janela abre com uma animação de escala: ao terminar, a posição da barra é recalculada
-    modalWindows.forEach((win) => win.addEventListener('transitionend', requestScrollBar));
-    // Abrir ou fechar um modal troca a classe "hidden": recalcula a barra
-    new MutationObserver(requestScrollBar).observe(document.body, {
-      subtree: true, attributes: true, attributeFilter: ['class']
-    });
-    requestScrollBar();
-  }
+  const applyMode = () => {
+    if (isMobile()) {
+      root.classList.remove('intro-on');
+      behindModal.forEach((el) => { el.inert = false; });
+      chico.pause();
+      selectTab(tabs.find((t) => t.getAttribute('aria-selected') === 'true').dataset.tab);
+    } else {
+      sections.forEach((s) => {
+        s.removeAttribute('role');
+        if (s !== openSection) s.classList.add('hidden');
+      });
+      chico.poster = chico.dataset.poster;
+      if (!reducedMotion) chico.play().catch(() => {});
+    }
+    render();
+  };
+  mobileQuery.addEventListener('change', applyMode);
 
   // =========================================================================
-  // 8. Formulário de contato: envia por trás (sem sair do site) e mostra o resultado ali mesmo
+  // 10. Barra de rolagem das janelas do desktop
   // =========================================================================
-  const contactForm = document.querySelector('.contact-form');
-  if (contactForm) {
-    const submitBtn = contactForm.querySelector('.submit-btn');
-    const status = contactForm.querySelector('.form-status');
-    const idleLabel = submitBtn.textContent;
+  const scrollBar = $('#scroll-progress');
+  const scrollFill = $('span', scrollBar);
+  let scrollFrame = null;
 
-    const showStatus = (message, isError = false) => {
-      status.textContent = message;
-      status.classList.toggle('is-error', isError);
-      status.hidden = false;
-    };
+  const updateScrollBar = () => {
+    scrollFrame = null;
+    const scroller = isMobile() ? null : openSection;
+    const max = scroller ? scroller.scrollHeight - scroller.clientHeight : 0;
+    scrollBar.classList.toggle('is-visible', max > 1);
+    if (max <= 1) return;
+    const box = scroller.getBoundingClientRect();
+    scrollBar.style.top = `${box.top + 24}px`;
+    scrollBar.style.left = `${box.right - 14}px`;
+    scrollBar.style.height = `${box.height - 48}px`;
+    scrollFill.style.transform = `scaleY(${Math.min(scroller.scrollTop / max, 1)})`;
+  };
+  const requestScrollBar = () => { if (scrollFrame === null) scrollFrame = requestAnimationFrame(updateScrollBar); };
+  scrollBar.classList.add('is-vertical');
+  document.addEventListener('scroll', requestScrollBar, { capture: true, passive: true });
+  window.addEventListener('resize', requestScrollBar);
+  const contentResize = new ResizeObserver(requestScrollBar);
+  $$('.modal-content').forEach((el) => contentResize.observe(el));
 
-    contactForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (submitBtn.disabled) return;
+  applyMode();
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Enviando...';
-      status.hidden = true;
+  // =========================================================================
+  // 11. Formulário de contato: envia por trás (sem sair do site) e mostra o resultado ali mesmo
+  // =========================================================================
+  const contactForm = $('.contact-form');
+  const submitBtn = $('.submit-btn', contactForm);
+  const status = $('.form-status', contactForm);
+  const idleLabel = submitBtn.textContent;
 
-      try {
-        const response = await fetch(contactForm.action, {
-          method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: new FormData(contactForm)
-        });
-        const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.message || 'Falha no envio');
+  const showStatus = (message, isError = false) => {
+    status.textContent = message;
+    status.classList.toggle('is-error', isError);
+    status.hidden = false;
+  };
 
-        contactForm.reset();
-        showStatus('Cartinha enviada! 💌 Em breve eu respondo.');
-      } catch (_) {
-        showStatus('Ops, não consegui enviar. Tente de novo ou me escreva por e-mail.', true);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = idleLabel;
-      }
-    });
-  }
+  contactForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (submitBtn.disabled) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Enviando...';
+    status.hidden = true;
+
+    try {
+      const response = await fetch(contactForm.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new FormData(contactForm)
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || 'Falha no envio');
+
+      contactForm.reset();
+      showStatus('Cartinha enviada! 💌 Em breve eu respondo.');
+    } catch (_) {
+      showStatus('Ops, não consegui enviar. Tente de novo ou me escreva por e-mail.', true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = idleLabel;
+    }
+  });
 });

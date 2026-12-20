@@ -6,43 +6,44 @@ window.criarCasos = ({ motion, EASE }) => {
 
   // =========================================================================
   // 1. Protótipos: cada tela diz onde clicar [x, y, largura, altura em %, destino, nome].
-  //    O primeiro ponto de cada tela é o caminho principal e pisca
+  //    O primeiro de cada tela é o caminho principal: o próprio desenho pisca. Opções: em (área que
+  //    pisca, se não for a do clique), forma 'redonda' e tom 'escuro' (objeto branco), 'rosa' ou 'texto'
   // =========================================================================
   const FLUXOS = {
     mario: {
       base: 'projetos/mario/tela-', tamanho: [900, 1201], inicio: 'inicio',
       telas: {
-        inicio: { dica: 'Clique em qualquer lugar para começar', para: [[0, 0, 100, 100, 'narrativa1', 'Começar']] },
-        narrativa1: { dica: 'A história, em quadrinhos', para: [[0, 0, 100, 100, 'narrativa2', 'Continuar a história']] },
-        narrativa2: { dica: 'Algo está vindo do céu', para: [[0, 0, 100, 100, 'narrativa3', 'Continuar a história']] },
-        narrativa3: { dica: 'Bowser chegou', para: [[0, 0, 100, 100, 'narrativa4', 'Continuar a história']] },
-        narrativa4: { dica: 'E levou o castelo inteiro', para: [[0, 0, 100, 100, 'conta', 'Continuar a história']] },
-        conta: { dica: 'Escolha como entrar (não cria conta nenhuma)', para: [[24, 62, 52, 23, 'observatorio', 'Criar conta no jogo']] },
-        observatorio: { dica: 'Escolha o domo verde', para: [[20, 48, 17, 11, 'domo', 'Domo Terrace']] },
-        domo: { dica: 'Domo selecionado, agora observe', para: [[33, 74, 34, 10, 'terrace', 'Observar'], [40, 86, 20, 5, 'observatorio', 'Selecionar outro']] },
-        terrace: { dica: 'Veja as galáxias deste domo', para: [[35, 78, 33, 9, 'mapa', 'Observar'], [42, 89, 19, 5, 'observatorio', 'Selecionar outro']] },
-        mapa: { dica: 'Siga o caminho até a Honeyhive', para: [[24, 57, 18, 19, 'honeyhive', 'Honeyhive Galaxy'], [43, 89, 19, 6, 'terrace', 'Voltar']] },
-        honeyhive: { dica: 'O cometa roxo traz um desafio extra', para: [[33, 78, 34, 10, 'carregando', 'Ir até esta galáxia'], [40, 89, 21, 5, 'mapa', 'Voltar']] },
+        inicio: { dica: 'Clique em qualquer lugar para começar', para: [[0, 0, 100, 100, 'narrativa1', 'Começar', { em: [10, 13, 80, 42], forma: 'redonda' }]] },
+        narrativa1: { dica: 'A história, em quadrinhos', para: [[0, 0, 100, 100, 'narrativa2', 'Continuar a história', { em: [15, 58, 69, 22], tom: 'texto' }]] },
+        narrativa2: { dica: 'Algo está vindo do céu', para: [[0, 0, 100, 100, 'narrativa3', 'Continuar a história', { em: [14, 14, 72, 19], tom: 'texto' }]] },
+        narrativa3: { dica: 'Bowser chegou', para: [[0, 0, 100, 100, 'narrativa4', 'Continuar a história', { em: [11, 64, 81, 17], tom: 'texto' }]] },
+        narrativa4: { dica: 'E levou o castelo inteiro', para: [[0, 0, 100, 100, 'conta', 'Continuar a história', { em: [8, 19, 84, 11], tom: 'texto' }]] },
+        conta: { dica: 'Escolha como entrar (não cria conta nenhuma)', para: [[24, 62, 52, 23, 'observatorio', 'Criar conta no jogo', { em: [25.3, 62.6, 49.5, 5.9] }]] },
+        observatorio: { dica: 'Escolha o domo verde', para: [[20, 47, 17, 13, 'domo', 'Domo Terrace', { forma: 'redonda' }]] },
+        domo: { dica: 'Domo selecionado, agora observe', para: [[33.4, 78, 33.2, 9.6, 'terrace', 'Observar', { tom: 'rosa' }], [40.2, 89.1, 19.8, 4.7, 'observatorio', 'Selecionar outro']] },
+        terrace: { dica: 'Veja as galáxias deste domo', para: [[33.4, 78, 33.2, 9.6, 'mapa', 'Observar', { tom: 'rosa' }], [40.2, 89.1, 19.8, 4.7, 'observatorio', 'Selecionar outro']] },
+        mapa: { dica: 'Siga o caminho até a Honeyhive', para: [[23.5, 57, 19, 15, 'honeyhive', 'Honeyhive Galaxy', { forma: 'redonda' }], [40.2, 89.1, 19.8, 4.7, 'terrace', 'Voltar']] },
+        honeyhive: { dica: 'O cometa roxo traz um desafio extra', para: [[33.4, 78, 33.2, 9.6, 'carregando', 'Ir até esta galáxia', { tom: 'rosa' }], [40.2, 89.1, 19.8, 4.7, 'mapa', 'Voltar']] },
         carregando: { dica: 'Carregando fase...', depois: 'fase', para: [] },
-        fase: { dica: 'Abra os objetivos da fase', para: [[2, 9, 26, 7, 'objetivos', 'Objetivos'], [80, 80, 17, 13, 'pulo', 'Pular']] },
-        objetivos: { dica: 'Agora aperte o botão de pular', para: [[80, 80, 17, 13, 'pulo', 'Pular'], [2, 9, 26, 28, 'fase', 'Fechar objetivos']] },
-        pulo: { dica: 'O jogo ensina o pulo. Feche para seguir', para: [[77, 14, 10, 8, 'bomba', 'Fechar']] },
-        bomba: { dica: 'E o pulo bomba', para: [[77, 14, 10, 8, 'estrela', 'Fechar']] },
-        estrela: { dica: 'Power Star coletada!', para: [[33, 80, 34, 11, 'mapa', 'Continuar exploração']] }
+        fase: { dica: 'Abra os objetivos da fase', para: [[2.7, 9.2, 23.6, 5, 'objetivos', 'Objetivos'], [80, 80, 17, 13, 'pulo', 'Pular']] },
+        objetivos: { dica: 'Agora aperte o botão de pular', para: [[81, 80.4, 14.6, 11, 'pulo', 'Pular', { forma: 'redonda' }], [2, 9, 26, 28, 'fase', 'Fechar objetivos']] },
+        pulo: { dica: 'O jogo ensina o pulo. Feche para seguir', para: [[77.4, 13.9, 9, 6.4, 'bomba', 'Fechar', { forma: 'redonda' }]] },
+        bomba: { dica: 'E o pulo bomba', para: [[77.4, 13.9, 9, 6.4, 'estrela', 'Fechar', { forma: 'redonda' }]] },
+        estrela: { dica: 'Power Star coletada!', para: [[33.4, 78, 33.2, 9.6, 'mapa', 'Continuar exploração', { tom: 'rosa' }]] }
       }
     },
     'harkey-desktop': {
       base: 'projetos/harkey/d-', tamanho: [1500, 718], inicio: 'inicio',
       telas: {
         inicio: { dica: 'Comece criando um projeto', para: [[0.8, 14, 16, 8, 'criar1', 'Criar projeto']] },
-        criar1: { dica: 'Clique no nome para preencher', para: [[23.5, 30, 27, 9, 'criar2', 'Preencher os dados']] },
+        criar1: { dica: 'Clique no nome para preencher', para: [[23.5, 30, 27, 9, 'criar2', 'Preencher os dados', { tom: 'escuro' }]] },
         criar2: { dica: 'Tudo pronto, crie o projeto', para: [[62.8, 75.5, 13.6, 10, 'inicio2', 'Criar projeto']] },
-        inicio2: { dica: 'O projeto ORBI apareceu. Abra', para: [[55, 26, 16.5, 23, 'projeto', 'Abrir o projeto ORBI']] },
-        projeto: { dica: 'Abra o primeiro arquivo para revisar', para: [[18.5, 57, 14.5, 22, 'documento', 'Abrir o arquivo']] },
-        documento: { dica: 'Leu? Aprove no canto esquerdo', para: [[15.9, 11, 3.8, 8, 'aprovar', 'Aprovar arquivo']] },
+        inicio2: { dica: 'O projeto ORBI apareceu. Abra', para: [[55, 26, 16.5, 23, 'projeto', 'Abrir o projeto ORBI', { tom: 'escuro' }]] },
+        projeto: { dica: 'Abra o primeiro arquivo para revisar', para: [[18.5, 57, 14.5, 22, 'documento', 'Abrir o arquivo', { tom: 'escuro' }]] },
+        documento: { dica: 'Leu? Aprove no canto esquerdo', para: [[15.9, 11, 3.8, 8, 'aprovar', 'Aprovar arquivo', { tom: 'escuro', forma: 'redonda' }]] },
         aprovar: { dica: 'Confirme a aprovação', para: [[50, 47, 12, 10, 'aprovado', 'Sim, aprovar'], [39, 47, 10, 10, 'documento', 'Não, voltar']] },
         aprovado: { dica: 'Arquivo aprovado', para: [[39.7, 49, 21.4, 10, 'projeto2', 'Entendido']] },
-        projeto2: { arquivo: 'projeto', dica: 'Trabalho feito, abra as opções do projeto', para: [[63.5, 11.5, 12, 8, 'opcoes', 'Opções do projeto']] },
+        projeto2: { arquivo: 'projeto', dica: 'Trabalho feito, abra as opções do projeto', para: [[63.5, 11.5, 12, 8, 'opcoes', 'Opções do projeto', { tom: 'escuro' }]] },
         opcoes: { dica: 'Finalize o projeto', para: [[24.5, 53.5, 51.5, 10, 'finalizar', 'Finalizar projeto'], [74, 28, 4, 8, 'projeto2', 'Fechar']] },
         finalizar: { dica: 'Só confirmar', para: [[50.5, 48, 11.3, 11, 'finalizado', 'Sim, finalizar'], [39, 48, 10, 11, 'projeto2', 'Não, voltar']] },
         finalizado: { dica: 'Projeto finalizado', para: [[38.4, 50, 24, 10, 'arquivado', 'Entendido']] },
@@ -52,11 +53,11 @@ window.criarCasos = ({ motion, EASE }) => {
     'harkey-celular': {
       base: 'projetos/harkey/m-', tamanho: [620, 1342], inicio: 'login',
       telas: {
-        login: { dica: 'Toque para preencher', para: [[10, 57, 78, 14, 'login2', 'Preencher usuário e senha']] },
+        login: { dica: 'Toque para preencher', para: [[10, 57, 78, 14, 'login2', 'Preencher usuário e senha', { tom: 'escuro' }]] },
         login2: { dica: 'Entre na Harkey', para: [[10, 75, 78, 9, 'inicio', 'Entrar']] },
-        inicio: { dica: 'Abra o projeto ORBI', para: [[4.5, 26, 60, 19, 'pasta', 'Abrir o projeto ORBI']] },
-        pasta: { dica: 'Abra o logo.png', para: [[9, 70, 37.5, 14.5, 'arquivo', 'Abrir logo.png']] },
-        arquivo: { dica: 'No celular, é acompanhar e aprovar', para: [[76, 75.5, 12, 7, 'aprovar', 'Aprovar arquivo']] },
+        inicio: { dica: 'Abra o projeto ORBI', para: [[4.5, 26, 60, 19, 'pasta', 'Abrir o projeto ORBI', { tom: 'escuro' }]] },
+        pasta: { dica: 'Abra o logo.png', para: [[9, 70, 37.5, 14.5, 'arquivo', 'Abrir logo.png', { tom: 'escuro' }]] },
+        arquivo: { dica: 'No celular, é acompanhar e aprovar', para: [[76, 75.5, 12, 7, 'aprovar', 'Aprovar arquivo', { tom: 'escuro', forma: 'redonda' }]] },
         aprovar: { dica: 'Confirme a aprovação', para: [[50, 49.5, 34, 7.5, 'sucesso', 'Sim, aprovar'], [14, 49.5, 32, 7.5, 'arquivo', 'Não, voltar']] },
         sucesso: { dica: 'Aprovado, mesmo longe do computador', para: [[15, 51, 70, 8, 'inicio', 'Entendido']] }
       }
@@ -74,6 +75,17 @@ window.criarCasos = ({ motion, EASE }) => {
     let espera = 0;
     tela.style.aspectRatio = `${tamanho[0]} / ${tamanho[1]}`;
 
+    // Uma cópia do pedaço da tela, mais clara ou mais escura, que aparece e some por cima do original
+    const piscada = (src, [x, y, w, h, , , { em = [x, y, w, h], forma = '', tom = '' } = {}]) => {
+      const brilho = document.createElement('span');
+      const [bx, by, bw, bh] = em;
+      brilho.className = `brilho ${forma && `is-${forma}`} ${tom && `is-${tom}`}`;
+      brilho.style.cssText = `left:${bx}%;top:${by}%;width:${bw}%;height:${bh}%;background-size:${1e4 / bw}% ${1e4 / bh}%;`
+        + `background-position:${(bx / (100 - bw)) * 100}% ${(by / (100 - bh)) * 100}%`;
+      brilho.style.backgroundImage = `url("${src}")`;
+      return brilho;
+    };
+
     const ir = (id, focar) => {
       clearTimeout(espera);
       caminho.push(id);
@@ -87,12 +99,13 @@ window.criarCasos = ({ motion, EASE }) => {
       nova.append(img, ...para.map(([x, y, w, h, destino, nome], i) => {
         const ponto = document.createElement('button');
         ponto.type = 'button';
-        ponto.className = i ? 'ponto' : 'ponto is-principal';
+        ponto.className = 'ponto';
         ponto.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
         ponto.setAttribute('aria-label', nome);
         ponto.addEventListener('click', () => ir(destino, true));
         return ponto;
       }));
+      if (para.length) img.after(piscada(img.src, para[0]));
       if (antiga) antiga.inert = true;
       tela.append(nova);
       // A tela nova cobre a antiga, que só sai depois (nunca aparece um vazio)

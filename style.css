@@ -292,15 +292,27 @@ body {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  /* A mesa já desfocada (tools/mesa-borrada.py), no mesmo encaixe da .desk-container: desfocar ao vivo travava a rolagem */
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
+    url('assets/luz/MESA-BORRADA.webp') center / max(102vw, calc(102vh * (16 / 9))) auto;
   z-index: 1000;
   display: flex;
   justify-content: center;
   align-items: center;
   opacity: 1;
   transition: opacity 0.3s ease;
+}
+
+/* Com a janela aberta, a mesa de verdade sai de cena depois que a desfocada aparece */
+.janela-aberta .desk-container {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+
+/* O tremor descansa durante a rolagem e atrás de um projeto aberto */
+.rolando :is(h2, h3, h4, strong, .role, .social-icon),
+.scroll-lock .modal-window :is(h2, h3, h4, .social-icon) {
+  animation-play-state: paused !important;
 }
 
 .modal-overlay.hidden {
@@ -389,12 +401,12 @@ body {
   z-index: 1600;
   background: rgba(26, 26, 26, 0.08);
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
+  pointer-events: none; /* some em corte seco, junto com a janela */
 }
 
 #scroll-progress.is-visible {
   opacity: 1;
+  transition: opacity 0.4s ease;
 }
 
 #scroll-progress span {

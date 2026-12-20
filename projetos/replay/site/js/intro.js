@@ -119,6 +119,8 @@
     // the grain holds still while the play symbol travels, so every frame goes to the movement
     window.addEventListener("replay:busy", function () { busy = true; });
     window.addEventListener("replay:idle", function () { busy = false; });
+    // and while the page scrolls
+    var rest; window.addEventListener("scroll", function () { busy = true; clearTimeout(rest); rest = setTimeout(function () { busy = false; }, 160); }, { passive: true });
     if (!RM) setInterval(function () { if (busy) return; k = (k + 1) % tiles.length; g.putImageData(tiles[k], 0, 0); }, 83);
   }
 

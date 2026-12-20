@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   const overlay = $('#modal-overlay');
   const sections = $$('.modal-window');
+  const chico = $('.item-chico video');
   const behindModal = $$('.desk-container, .help');
   const tabs = $$('.tabs [role="tab"]');
   const tabPill = $('.tab-pill');
@@ -128,6 +129,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (section.id === 'modal-ilustracoes') buildBento(); // só agora as artes começam a baixar
     sections.forEach((s) => s.classList.toggle('hidden', s !== section));
     overlay.classList.remove('hidden');
+    root.classList.add('janela-aberta');
+    chico.pause();
     behindModal.forEach((el) => { el.inert = true; });
     section.setAttribute('role', 'dialog');
     section.setAttribute('aria-modal', 'true');
@@ -142,6 +145,9 @@ document.addEventListener('DOMContentLoaded', () => {
     openSection.classList.add('hidden');
     overlay.classList.add('hidden');
     behindModal.forEach((el) => { el.inert = false; });
+    root.classList.remove('janela-aberta');
+    scrollBar.classList.remove('is-visible'); // a barra some junto com a janela
+    if (!isMobile() && !reducedMotion) chico.play().catch(() => {});
     openSection.removeAttribute('role');
     openSection.removeAttribute('aria-modal');
     openSection = null;
@@ -381,6 +387,11 @@ document.addEventListener('DOMContentLoaded', () => {
     ['pointerleave', 'blur'].forEach((tipo) => bloco.addEventListener(tipo, seguir));
     new IntersectionObserver(async ([e]) => {
       visivel = e.isIntersecting;
+      if (visivel && !passos.length) {
+        // Primeiro as artes da tela, depois as etapas: quem só rola não baixa o que não vai ver
+        await arte.decode().catch(() => {});
+        await new Promise((r) => setTimeout(r, 900));
+      }
       if (visivel && !passos.length) { // só baixa as etapas quando a arte aparece na tela
         const novos = Array.from({ length: total }, (_, i) => {
           const passo = new Image();
@@ -406,6 +417,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   ligarProcessos($$('.art', artsGrid));
 
+  // Passar o mouse na mesa digital já adianta as artes
+  $('.interactive-item[href="#ilustracoes"]').addEventListener('pointerenter', () => { if (!isMobile()) buildBento(); }, { once: true });
+
   // Cada bloco tem a largura proporcional à arte (--a) e cada linha a altura que a soma pede (--g)
   const buildBento = () => {
     if (bento) return;
@@ -416,17 +430,21 @@ document.addEventListener('DOMContentLoaded', () => {
     [4, 4, 3, 3, 2].forEach((count) => {
       const row = document.createElement('div');
       row.className = 'bento-row';
-      let aspectSum = 0;
-      artImgs.slice(index, index + count).forEach((src) => {
+      const fila = artImgs.slice(index, index + count);
+      const aspectSum = fila.reduce((soma, art) => soma + (Number(art.dataset.aspect) || 1), 0);
+      fila.forEach((src) => {
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = 'bento-tile';
         tile.setAttribute('aria-label', `Ampliar a ilustração ${src.alt}`);
-        const img = src.cloneNode(true);
-        img.sizes = '(max-width: 1400px) 50vw, 700px';
         const aspect = Number(src.dataset.aspect) || 1;
         tile.style.setProperty('--a', aspect);
-        aspectSum += aspect;
+        // O tamanho vem antes do endereço: um clone direto baixaria também a versão grande.
+        // A largura é a real da arte na linha, com folga para o crescer do mouse
+        const img = new Image();
+        img.sizes = `${Math.round((720 * 1.3 * aspect) / aspectSum)}px`;
+        ['class', 'alt', 'width', 'height', 'data-full', 'data-aspect', 'data-processo', 'data-behance', 'srcset', 'src']
+          .forEach((nome) => { if (src.hasAttribute(nome)) img.setAttribute(nome, src.getAttribute(nome)); });
         tile.addEventListener('click', () => openLightbox(src, artImgs));
         tile.appendChild(img);
         row.appendChild(tile);
@@ -523,8 +541,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (openSection) goBack();
   });
 
-  const chico = $('.item-chico video');
-
   // =========================================================================
   // 8. Botões e áreas clicáveis (GSAP)
   // =========================================================================
@@ -579,7 +595,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (s !== openSection) s.classList.add('hidden');
       });
       chico.poster = chico.dataset.poster;
-      if (!reducedMotion) chico.play().catch(() => {});
+      if (!reducedMotion && !openSection) chico.play().catch(() => {});
     }
     render();
   };
@@ -607,6 +623,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const requestScrollBar = () => { if (scrollFrame === null) scrollFrame = requestAnimationFrame(updateScrollBar); };
   scrollBar.classList.add('is-vertical');
   document.addEventListener('scroll', requestScrollBar, { capture: true, passive: true });
+  let descanso = 0;
+  document.addEventListener('scroll', () => {
+    if (!descanso) root.classList.add('rolando');
+    clearTimeout(descanso);
+    descanso = setTimeout(() => { descanso = 0; root.classList.remove('rolando'); }, 160);
+  }, { capture: true, passive: true });
   window.addEventListener('resize', requestScrollBar);
   const contentResize = new ResizeObserver(requestScrollBar);
   $$('.modal-content').forEach((el) => contentResize.observe(el));

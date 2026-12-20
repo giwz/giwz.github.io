@@ -652,9 +652,6 @@
 .cd-a { fill: var(--a); }
 .cd-b { fill: var(--b); }
 .cd-roxo { --a: #f2e7fc; --b: #d0fc33; background: #7e1adf; }
-.cd-limao { --a: #f2e7fc; --b: #7e1adf; background: #d0fc33; }
-.cd-preto { --a: #f2e7fc; --b: #7e1adf; background: #160a24; }
-.cd-lilas { --a: #d0fc33; --b: #160a24; background: #eadcfb; }
 
 .case-grade .cd-cartazes {
   height: 100%;
